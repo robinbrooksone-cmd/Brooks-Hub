@@ -178,6 +178,8 @@ export const DICT = {
   bw_your_call: { en: "Your call:", af: "Jou keuse:" },
   bw_actual: { en: "Actual:", af: "Werklik:" },
   bw_winners_suffix: { en: "Winners", af: "Wenners" },
+  bw_winners_correct: { en: "correct", af: "reg" },
+  bw_winners_tie: { en: "it's a tie!", af: "dis gelykop!" },
   bw_winners_sub: { en: "Congratulations to whoever called it best.", af: "Geluk aan wie ook al die beste voorspel het." },
   bw_save_slip: { en: "Save slip · R50", af: "Stoor strokie · R50" },
   bw_saving: { en: "Saving…", af: "Stoor…" },

@@ -7,6 +7,7 @@ import * as auth from "@/lib/adminAuth";
 import { sendBrooksWayLaunchEmail, sendRsvpConfirmationEmail } from "@/lib/email";
 import { uploadPhoto } from "@/lib/storage";
 import { BW_SLIP_PRICE } from "@/lib/types";
+import { bwLeaders } from "@/lib/bwScore";
 import type { BwGame, BwPayMethod, BwPaymentSettings, BwQuestion, RsvpMember, SeatingLayout, StoryItem } from "@/lib/types";
 import type { Family } from "@/lib/roster";
 
@@ -65,6 +66,17 @@ export async function submitRsvpAction(input: {
 
 export async function getBwStateAction() {
   return store.getBwState();
+}
+
+/** Once a round is revealed: its winner(s) — best score among paid slips — for the guest winners page. */
+export async function getBwWinnersAction(game: BwGame): Promise<{ score: number; total: number; winners: { name: string; ticket: string }[] } | null> {
+  const [state, slips, questions] = await Promise.all([store.getBwState(), store.getBwSlips(), store.getBwQuestions()]);
+  if (!state[game].revealed) return null;
+  const { slips: top, score } = bwLeaders(
+    slips.filter((s) => s.game === game),
+    state[game].results
+  );
+  return { score, total: questions[game].length, winners: top.map((s) => ({ name: s.name, ticket: s.ticket })) };
 }
 
 export async function getBwQuestionsAction() {

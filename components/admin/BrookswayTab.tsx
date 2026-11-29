@@ -21,6 +21,7 @@ import {
 import type { BwGame, BwGameState, BwQuestion, BwSlip } from "@/lib/types";
 import { btnGhost, btnGold, inputStyle, panelStyle } from "./AdminDashboard";
 import { WhatsappPanel } from "./WhatsappPanel";
+import { bwLeaders, scoreSlip } from "@/lib/bwScore";
 import { BwPaymentSettingsPanel } from "./BwPaymentsPanel";
 
 type BwState = { ceremony: BwGameState; reception: BwGameState };
@@ -46,9 +47,16 @@ export function BrookswayTab() {
     refresh();
   }, []);
 
-  const gameSlips = slips.filter((s) => s.game === game);
-  const testSlips = slips.filter((s) => s.test).length;
   const gState = state?.[game];
+  const results = gState?.results || {};
+  // Highest score first once answers are being entered; newest first before that.
+  const gameSlips = slips
+    .filter((s) => s.game === game)
+    .sort((a, b) => scoreSlip(b, results) - scoreSlip(a, results) || b.createdAt - a.createdAt);
+  const leaders = bwLeaders(gameSlips, results);
+  const leaderIds = new Set(leaders.slips.map((s) => s.id));
+  const answersSet = Object.keys(results).length;
+  const testSlips = slips.filter((s) => s.test).length;
   const gQuestions = questions?.[game] || [];
 
   const sendNotify = async () => {
@@ -212,16 +220,21 @@ export function BrookswayTab() {
         <h3 className="font-display" style={{ fontSize: 20, color: "var(--c-ivory)", margin: "0 0 14px" }}>
           Slips ({gameSlips.length})
         </h3>
+        <p style={{ fontSize: 12, color: answersSet ? "#e0c07a" : "var(--c-muted)", margin: "-6px 0 12px" }}>
+          {answersSet === 0
+            ? "Set the actual answers above as things happen; slips then sort by score. Only paid slips can win."
+            : leaders.slips.length
+              ? `${answersSet}/${gQuestions.length} answers set · ${leaders.slips.length > 1 ? "Joint leaders" : "Leader"}: ${leaders.slips.map((s) => `${s.name} (#${s.ticket})`).join(", ")} with ${leaders.score} correct`
+              : `${answersSet}/${gQuestions.length} answers set · no paid slips yet`}
+        </p>
         <div className="flex flex-col gap-2">
           {gameSlips.map((s) => {
-            let correct = 0;
-            Object.keys(s.answers).forEach((k) => {
-              if (gState?.results[Number(k)] === s.answers[Number(k)]) correct++;
-            });
+            const correct = scoreSlip(s, results);
             return (
               <div key={s.id} className="flex justify-between items-center flex-wrap gap-2" style={{ padding: "10px 0", borderBottom: "1px solid var(--c-line)" }}>
                 <div>
                   <div style={{ fontSize: 13, color: "var(--c-ivory)" }}>
+                    {leaderIds.has(s.id) && "🏆 "}
                     {s.name} · <span style={{ color: "var(--c-gold)" }}>#{s.ticket}</span>
                     {s.payRef && <span style={{ color: "var(--c-muted)", fontSize: 11 }}> · ref {s.payRef}</span>}
                     {s.test && <span style={{ color: "#e0c07a", fontSize: 11, fontWeight: 700 }}> · TEST</span>}

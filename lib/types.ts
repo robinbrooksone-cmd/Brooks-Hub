@@ -136,6 +136,7 @@ export type Store = {
   bwState: { ceremony: BwGameState; reception: BwGameState };
   bwQuestions: { ceremony: BwQuestion[]; reception: BwQuestion[] };
   bwQuestionsVersion?: number; // which BW_QUESTIONS set has been applied (see upgradeBwQuestions)
+  rev?: number; // bumped on every save; lets concurrent saves detect each other (supabaseStore.mutate)
   bwPrizeR500?: boolean; // the one-time R1000 -> R500 bar tab change has been applied
   story: StoryItem[];
   photos: Record<string, string>; // named slot -> override image URL

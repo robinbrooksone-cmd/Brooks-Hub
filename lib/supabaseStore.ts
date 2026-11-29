@@ -70,11 +70,42 @@ export async function readStore(): Promise<Store> {
   return store;
 }
 
+const MAX_SAVE_ATTEMPTS = 10;
+
+/**
+ * Read-modify-write the whole site blob without losing concurrent changes:
+ * every save bumps `rev`, and the update only applies if `rev` is still what
+ * we read. If someone else saved in between (e.g. two guests tapping "Save
+ * slip" at once), nothing is written and we re-read, re-apply and retry.
+ * `fn` may therefore run more than once, so it must only change `s`.
+ * If the conditional update itself ever errors or keeps missing, fall back to
+ * a plain overwrite, which is how saving worked before.
+ */
 export async function mutate<T>(fn: (s: Store) => T): Promise<T> {
   const sb = client();
-  const s = await readStore();
-  const result = fn(s);
-  const { error } = await sb.from("site_state").update({ data: s }).eq("id", "main");
-  if (error) throw error;
-  return result;
+  for (let attempt = 1; ; attempt++) {
+    const s = await readStore();
+    const rev = s.rev;
+    const result = fn(s);
+    s.rev = (rev ?? 0) + 1;
+
+    if (attempt > MAX_SAVE_ATTEMPTS) {
+      const { error } = await sb.from("site_state").update({ data: s }).eq("id", "main");
+      if (error) throw error;
+      return result;
+    }
+
+    const base = sb.from("site_state").update({ data: s }).eq("id", "main");
+    const guarded = rev === undefined ? base.is("data->>rev", null) : base.eq("data->>rev", String(rev));
+    const { data, error } = await guarded.select("id");
+    if (error) {
+      console.error("Guarded save failed, saving without the concurrency check:", error.message);
+      const { error: plainErr } = await sb.from("site_state").update({ data: s }).eq("id", "main");
+      if (plainErr) throw plainErr;
+      return result;
+    }
+    if (data && data.length > 0) return result;
+    // Someone else saved first: back off briefly (with jitter) and redo the change on fresh data.
+    await new Promise((r) => setTimeout(r, 40 * attempt + Math.random() * 60));
+  }
 }

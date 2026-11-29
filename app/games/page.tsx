@@ -7,6 +7,7 @@ import {
   getBwPreviewAction,
   getBwQuestionsAction,
   getBwStateAction,
+  getBwWinnersAction,
   getMySlipsAction,
   prepareBwPaymentAction,
   submitBwSlipAction,
@@ -53,6 +54,7 @@ export default function GamesPage() {
   const [copied, setCopied] = useState<string | null>(null);
   // /games?preview=1 while logged in as admin: rounds open for the couple only, slips are marked TEST.
   const [preview, setPreview] = useState(false);
+  const [winners, setWinners] = useState<{ score: number; total: number; winners: { name: string; ticket: string }[] } | null>(null);
 
   useEffect(() => {
     getBwStateAction().then(setBwState);
@@ -61,6 +63,11 @@ export default function GamesPage() {
     if (new URLSearchParams(window.location.search).get("preview") === "1") getBwPreviewAction().then(setPreview);
 
   }, []);
+
+  // Every screen change (build slip, pay, my slips, winners…) starts at the top on phones.
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [view]);
 
   const questions = bwQuestions?.[game] || [];
   const answered = Object.keys(answers).length;
@@ -115,6 +122,8 @@ export default function GamesPage() {
 
   function openWinners(g: BwGame) {
     setGame(g);
+    setWinners(null);
+    getBwWinnersAction(g).then(setWinners);
     setView("winners");
   }
 
@@ -419,7 +428,21 @@ export default function GamesPage() {
             <h3 style={{ fontSize: 24, margin: "8px 0 2px", fontWeight: 800 }}>
               {gameMeta[game].title} — {tEn("bw_winners_suffix")}
             </h3>
-            <p style={{ fontSize: 13, color: "#8a8a8a", margin: "0 0 22px" }}>{tEn("bw_winners_sub")}</p>
+            <p style={{ fontSize: 13, color: "#8a8a8a", margin: "0 0 18px" }}>{tEn("bw_winners_sub")}</p>
+            {winners && winners.winners.length > 0 && (
+              <div style={{ background: "#0a0a0a", border: "1px solid #222", borderRadius: 8, padding: 16, marginBottom: 12, textAlign: "left" }}>
+                {winners.winners.map((w) => (
+                  <div key={w.ticket} className="flex justify-between items-center gap-3" style={{ padding: "6px 0" }}>
+                    <span style={{ fontSize: 17, fontWeight: 800 }}>🏆 {w.name}</span>
+                    <span style={{ fontSize: 12, color: "#00E04A", fontWeight: 700 }}>SLIP #{w.ticket}</span>
+                  </div>
+                ))}
+                <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid #1f1f1f", fontSize: 13, color: "#bdbdbd" }}>
+                  {winners.score} / {winners.total} {tEn("bw_winners_correct")}
+                  {winners.winners.length > 1 ? ` · ${tEn("bw_winners_tie")}` : ""}
+                </div>
+              </div>
+            )}
             <button onClick={() => setView("home")} className="w-full cursor-pointer" style={{ marginTop: 10, padding: 13, background: "#1e1e1e", border: "none", borderRadius: 6, color: "#fff", fontSize: 13, fontWeight: 700 }}>
               {tEn("bw_back_to_games")}
             </button>
