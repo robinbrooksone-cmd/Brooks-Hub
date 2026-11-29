@@ -1,4 +1,4 @@
-import type { BwGame, BwQuestion, FloorItem, SeatingLayout, SeatingTable, StoryItem } from "./types";
+import type { BwGame, BwQuestion, FloorItem, SeatingLayout, SeatingTable, Store, StoryItem } from "./types";
 import { emptySeatingLayout } from "./types";
 
 // One-time, non-destructive upgrade path from the pre-bilingual data shapes
@@ -79,4 +79,26 @@ export function migrateSeatingLayout(layout: SeatingLayout | undefined, legacyTa
     seats: t.seats,
   }));
   return { ...emptySeatingLayout(), items };
+}
+
+/**
+ * Swap in a newer built-in BrooksWay question set (BW_QUESTIONS_VERSION) for
+ * each round that hasn't been launched and has no slips yet — a round guests
+ * are already playing keeps its questions. Runs once per version bump.
+ * Returns true if anything changed.
+ */
+export function upgradeBwQuestions(
+  s: Store,
+  latest: { ceremony: BwQuestion[]; reception: BwQuestion[] },
+  latestVersion: number
+): boolean {
+  if ((s.bwQuestionsVersion ?? 1) >= latestVersion) return false;
+  for (const game of ["ceremony", "reception"] as const) {
+    const inPlay = s.bwState[game].launched || (s.bwSlips || []).some((slip) => slip.game === game);
+    if (inPlay) continue;
+    s.bwQuestions[game] = latest[game];
+    s.bwState[game].results = {};
+  }
+  s.bwQuestionsVersion = latestVersion;
+  return true;
 }

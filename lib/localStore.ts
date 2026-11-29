@@ -1,9 +1,9 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { buildFamiliesFromRoster } from "./roster";
-import { BW_QUESTIONS, STORY } from "./content";
+import { BW_QUESTIONS, BW_QUESTIONS_VERSION, STORY } from "./content";
 import { emptyStore, type Store } from "./types";
-import { migrateAnswerMap, migrateBwQuestions, migrateSeatingLayout, migrateStoryItems } from "./migrateLegacy";
+import { migrateAnswerMap, migrateBwQuestions, migrateSeatingLayout, migrateStoryItems, upgradeBwQuestions } from "./migrateLegacy";
 
 // Local, filesystem-backed persistence used only when Supabase env vars are
 // not configured. Handy for local development and previewing the site before
@@ -55,6 +55,7 @@ function migrate(s: Store): boolean {
     s.bwState.reception.launched = s.bwState.reception.launched ?? false;
     changed = true;
   }
+  if (upgradeBwQuestions(s, BW_QUESTIONS, BW_QUESTIONS_VERSION)) changed = true;
   if (!s.photos) {
     s.photos = {};
     changed = true;
@@ -94,7 +95,7 @@ async function load(): Promise<Store> {
     cache = JSON.parse(raw) as Store;
     if (migrate(cache)) await persist();
   } catch {
-    cache = emptyStore(buildFamiliesFromRoster(), STORY, BW_QUESTIONS);
+    cache = { ...emptyStore(buildFamiliesFromRoster(), STORY, BW_QUESTIONS), bwQuestionsVersion: BW_QUESTIONS_VERSION };
     await persist();
   }
   return cache;

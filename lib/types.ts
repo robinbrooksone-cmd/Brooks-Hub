@@ -122,6 +122,7 @@ export type Store = {
   bwSlips: BwSlip[];
   bwState: { ceremony: BwGameState; reception: BwGameState };
   bwQuestions: { ceremony: BwQuestion[]; reception: BwQuestion[] };
+  bwQuestionsVersion?: number; // which BW_QUESTIONS set has been applied (see upgradeBwQuestions)
   story: StoryItem[];
   photos: Record<string, string>; // named slot -> override image URL
   photoPositions: Record<string, PhotoPosition>; // named slot -> crop focal point

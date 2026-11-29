@@ -180,89 +180,89 @@ function bl(en: string, af: string) {
   return { en, af };
 }
 
+// Bump BW_QUESTIONS_VERSION whenever this list changes, so the live site
+// swaps it in (see upgradeBwQuestions) for any round nobody has entered yet.
+export const BW_QUESTIONS_VERSION = 2;
+
 export const BW_QUESTIONS = {
   ceremony: [
     {
-      q: bl("Who sheds the first tear during the ceremony?", "Wie is die eerste een wat 'n traan laat tydens die seremonie?"),
-      options: [bl("Robin", "Robin"), bl("Annami", "Annami"), bl("Mother of the bride", "Moeder van die bruid"), bl("Matt (Best Man)", "Matt (Beste Man)")],
+      q: bl("How many bridesmaids will cry?", "Hoeveel bridesmaids gaan huil?"),
+      options: [bl("Over 4.5", "Oor 4.5"), bl("Under 4.5", "Onder 4.5")],
     },
     {
-      q: bl("Who carries the rings down the aisle?", "Wie dra die ringe met die gangpad af?"),
-      options: [bl("Togo 🐾", "Togo 🐾"), bl("Matt Brooks", "Matt Brooks"), bl("A groomsman", "'n Strooijonker"), bl("A little one", "'n Kleintjie")],
+      q: bl("How many groomsmen will cry?", "Hoeveel groomsmen gaan huil?"),
+      options: [bl("Over 1.5", "Oor 1.5"), bl("Under 1.5", "Onder 1.5")],
     },
     {
-      q: bl("Will Robin cry at the first look?", "Sal Robin huil by die eerste 'first look'?"),
-      options: [bl("Yes, full tears", "Ja, volop trane"), bl("Tries to hide it", "Probeer dit wegsteek"), bl("Stays composed", "Bly kalm")],
+      q: bl("Will Togo make it down the aisle on his own?", "Gaan Togo alleen by die aisle kan afstap?"),
+      options: [bl("Yes", "Ja"), bl("No", "Nee")],
     },
     {
-      q: bl("What time does the ceremony actually start?", "Hoe laat begin die seremonie werklik?"),
-      options: [bl("On time (16:00)", "Betyds (16:00)"), bl("5–15 min late", "5–15 min laat"), bl("15+ min late", "15+ min laat")],
+      q: bl("Will Robin cry before Annami reaches him?", "Gaan Robin huil voor Annami by hom aankom?"),
+      options: [bl("Yes", "Ja"), bl("No", "Nee")],
     },
     {
-      q: bl("Weather at 16:00?", "Weer om 16:00?"),
-      options: [bl("Sunny", "Sonnig"), bl("Cloudy", "Bewolk"), bl("A spot of rain", "'n Bietjie reën")],
+      q: bl("How long is the minister's sermon?", "Hoe lank is die dominee se preek?"),
+      options: [bl("Under 15 min", "Onder 15 min"), bl("Over 15 min", "Oor 15 min")],
     },
     {
-      q: bl("Who walks in first?", "Wie loop eerste in?"),
-      options: [bl("The bridesmaids", "Die brugsmeisies"), bl("Marica (MoH)", "Marica (Strooimeisie)"), bl("Togo", "Togo")],
+      q: bl("How many babies will cry during the ceremony?", "Hoeveel babas gaan huil tydens die seremonie?"),
+      options: [bl("Over 4.5", "Oor 4.5"), bl("Under 4.5", "Onder 4.5")],
     },
     {
-      q: bl("How long is the ceremony?", "Hoe lank duur die seremonie?"),
-      options: [bl("Under 20 min", "Onder 20 min"), bl("20–35 min", "20–35 min"), bl("35+ min", "35+ min")],
+      q: bl("Will the bride be late?", "Gaan die bruid laat wees?"),
+      options: [bl("Yes", "Ja"), bl("No", "Nee")],
     },
     {
-      q: bl("Who looks the most nervous?", "Wie lyk die senuweeagtigste?"),
-      options: [bl("Robin", "Robin"), bl("Matt Brooks", "Matt Brooks"), bl("Annami's dad", "Annami se pa")],
+      q: bl("Will Annami's hair be up or down?", "Gaan Annami se hare vas of los wees?"),
+      options: [bl("Up", "Vas"), bl("Down", "Los")],
     },
     {
-      q: bl("How does Togo behave?", "Hoe gedra Togo hom?"),
-      options: [bl("Perfect gentleman", "Perfekte heer"), bl("A little chaos", "'n Bietjie chaos"), bl("Steals the show", "Steel die show")],
+      q: bl("Will Oom Pieter shake Robin's hand or give him a hug?", "Gaan oom Pieter Robin se hand skud of hom 'n druk gee?"),
+      options: [bl("Handshake", "Hand skud"), bl("Hug", "Druk")],
     },
     {
-      q: bl('Whose voice cracks on "I do"?', 'Wie se stem breek by "ek wil"?'),
-      options: [bl("Robin", "Robin"), bl("Annami", "Annami"), bl("Both of them", "Altwee")],
+      q: bl("Will anyone walk in after Annami?", "Gaan iemand na Annami instap?"),
+      options: [bl("Yes", "Ja"), bl("No", "Nee")],
     },
   ],
   reception: [
     {
-      q: bl("Who gives the funniest speech?", "Wie gee die snaaksste toespraak?"),
-      options: [bl("Matt Brooks", "Matt Brooks"), bl("PJ Marx", "PJ Marx"), bl("Marica Marx", "Marica Marx"), bl("Father of the bride", "Vader van die bruid")],
+      q: bl("When will the first shot be downed?", "Wanneer gaan die eerste shot gedrink word?"),
+      options: [bl("Before 20:00", "Voor 20:00"), bl("After 20:00", "Na 20:00")],
     },
     {
-      q: bl("Longest speech of the night?", "Langste toespraak van die aand?"),
-      options: [bl("Best Man", "Beste Man"), bl("Maid of Honour", "Strooimeisie"), bl("Father of the bride", "Vader van die bruid")],
+      q: bl("Who will cry more during the speeches?", "Wie gaan meer huil tydens die speeches?"),
+      options: [bl("Pieter & Paula", "Pieter en Paula"), bl("Jannie & Adri", "Jannie en Adri")],
     },
     {
-      q: bl("First onto the dance floor?", "Eerste op die dansvloer?"),
-      options: [bl("Robin & Annami", "Robin & Annami"), bl("The bridesmaids", "Die brugsmeisies"), bl("The groomsmen", "Die strooijonkers"), bl("Togo", "Togo")],
+      q: bl("When was the first dance song released?", "Wanneer het die first dance liedjie uitgekom?"),
+      options: [bl("Before 2000", "Voor 2000"), bl("After 2000", "Na 2000")],
     },
     {
-      q: bl("Who catches the bouquet?", "Wie vang die ruiker?"),
-      options: [bl("Mila Brooks", "Mila Brooks"), bl("Jessi Brooks", "Jessi Brooks"), bl("Nicole Steenkamp", "Nicole Steenkamp"), bl("A surprise", "'n Verrassing")],
-    },
-    {
-      q: bl("First dance song style?", "Eerste dans-liedjiestyl?"),
-      options: [bl("Ballad", "Ballade"), bl("Afrikaans", "Afrikaans"), bl("Pop", "Pop")],
-    },
-    {
-      q: bl("Will there be a conga line?", "Sal daar 'n conga-lyn wees?"),
+      q: bl("Will Togo make an appearance at the reception?", "Gaan Togo 'n appearance maak by die onthaal?"),
       options: [bl("Yes", "Ja"), bl("No", "Nee")],
     },
     {
-      q: bl("Last one standing on the dance floor?", "Laaste een oor op die dansvloer?"),
-      options: [bl("PJ Marx", "PJ Marx"), bl("Evan Roos", "Evan Roos"), bl("A bridesmaid", "'n Brugsmeisie")],
+      q: bl("Will the MCs do the safety briefing introduction?", "Gaan die MCs die safety briefing introduction doen?"),
+      options: [bl("Yes", "Ja"), bl("No", "Nee")],
     },
     {
-      q: bl("How many speeches in total?", "Hoeveel toesprake in totaal?"),
-      options: [bl("3 or fewer", "3 of minder"), bl("4–5", "4–5"), bl("6+", "6+")],
+      q: bl("How long will the first speech be?", "Hoe lank gaan die eerste speech wees?"),
+      options: [bl("Over 4:30 min", "Oor 4:30 min"), bl("Under 4:30 min", "Onder 4:30 min")],
     },
     {
-      q: bl("First to kick off their shoes dancing?", "Eerste om skoene uit te skop en te dans?"),
-      options: [bl("Annami", "Annami"), bl("A bridesmaid", "'n Brugsmeisie"), bl("Marnus Aucamp", "Marnus Aucamp")],
+      q: bl("When will the first woman take off her heels?", "Hoe laat gaan die eerste vrou haar hakke uittrek?"),
+      options: [bl("Before 20:00", "Voor 20:00"), bl("After 20:00", "Na 20:00")],
     },
     {
-      q: bl("When does the bar tab run dry?", "Wanneer raak die kroeg-rekening op?"),
-      options: [bl("Before 23:00", "Voor 23:00"), bl("23:00–00:30", "23:00–00:30"), bl("It survives the night", "Dit oorleef die nag")],
+      q: bl("Will more groomsmen or bridesmaids give a speech?", "Gaan meer groomsmen of bridesmaids 'n speech gee?"),
+      options: [bl("Groomsmen", "Groomsmen"), bl("Bridesmaids", "Bridesmaids")],
+    },
+    {
+      q: bl("How many people had to fly in for the wedding?", "Hoeveel mense moes vlieg om by die troue uit te kom?"),
+      options: [bl("Over 25.5", "Oor 25.5"), bl("Under 25.5", "Onder 25.5")],
     },
   ],
 };
