@@ -73,7 +73,7 @@ function migrate(s: Store): boolean {
     changed = true;
   }
   if (!s.bwPayment) {
-    s.bwPayment = { shapId: "", shapName: "", cash: true };
+    s.bwPayment = { shapId: "", shapName: "" };
     changed = true;
   }
   if (!s.copy) {

@@ -10,16 +10,9 @@ Voorspel wat by Robin & Annami se troue gaan gebeur en wen die kroegrekening! �
 
 👉 Speel hier: {link}
 
-Betaal maklik met PayShap (gebruik jou naam as verwysing) of kontant by die troue.
+Betaal maklik met PayShap, met jou naam as verwysing.`;
 
-🎉 BrooksWay is open! 🎉
-Predict what happens at Robin & Annami's wedding and win the bar tab! 🍻 R50 a slip, build as many as you like.
-
-👉 Play here: {link}
-
-Pay easily with PayShap (use your name as the reference) or cash at the wedding.`;
-
-const DRAFT_KEY = "bw-whatsapp-message-v2"; // bumped when the default message changes
+const DRAFT_KEY = "bw-whatsapp-message-v3"; // bumped when the default message changes
 
 function readDraft(): string {
   try {

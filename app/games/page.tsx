@@ -16,7 +16,7 @@ import type { DictKey } from "@/lib/dict";
 import type { BwGame, BwGameState, BwPayMethod, BwQuestion, BwSlip } from "@/lib/types";
 
 type View = "home" | "play" | "pay" | "myslips" | "slipdetail" | "winners";
-type PayOptions = { shapId: string; shapName: string; cash: boolean; price: number };
+type PayOptions = { shapId: string; shapName: string; price: number };
 type Payment = { ref: string; name: string; amount: number; tickets: string[] };
 type BwState = { ceremony: BwGameState; reception: BwGameState };
 type BwQuestions = { ceremony: BwQuestion[]; reception: BwQuestion[] };
@@ -88,12 +88,14 @@ export default function GamesPage() {
     setPayment(prepared);
     setClaimed(null);
     setView("pay");
+    window.scrollTo({ top: 0 });
   }
 
   async function claim(method: BwPayMethod) {
     if (!payment) return;
     await claimBwPaymentAction(payment.ref, method);
     setClaimed(method);
+    window.scrollTo({ top: 0 });
   }
 
   async function copy(text: string, key: string) {
@@ -355,9 +357,7 @@ export default function GamesPage() {
                       {s.paid
                         ? tEn("bw_paid")
                         : s.claimedAt
-                          ? s.payMethod === "cash"
-                            ? tEn("bw_cash_due")
-                            : tEn("bw_checking_payment")
+                          ? tEn("bw_checking_payment")
                           : tEn("bw_awaiting_payment")}
                     </span>
                   </div>
@@ -452,7 +452,7 @@ function CopyRow({ label, value, copyKey, copied, onCopy, copyText, copiedText }
   );
 }
 
-/** One payment for all of this device's unpaid slips: PayShap and/or cash at the wedding. */
+/** One PayShap payment for all of this device's unpaid slips: details first, then a deliberate "I've paid" step. */
 function PayView({
   tEn,
   options,
@@ -479,13 +479,15 @@ function PayView({
   onMySlips: () => void;
 }) {
   const box: React.CSSProperties = { background: "#121212", border: "1px solid #262626", borderRadius: 8, padding: 22, color: "#fff" };
+  const [step, setStep] = useState<"details" | "confirm">("details");
+  const [ticked, setTicked] = useState(false);
 
   if (claimed) {
     return (
       <div style={{ ...box, textAlign: "center", padding: "30px 26px" }}>
         <div style={{ width: 66, height: 66, margin: "0 auto 18px", borderRadius: "50%", background: "#00B83F", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 34, color: "#000", fontWeight: 800 }}>✓</div>
         <h3 style={{ fontSize: 24, margin: "0 0 8px", fontWeight: 800 }}>{tEn("bw_claimed_title")}</h3>
-        <p style={{ color: "#bdbdbd", fontSize: 14, lineHeight: 1.7, margin: "0 0 14px" }}>{tEn(claimed === "cash" ? "bw_claimed_cash" : "bw_claimed_payshap")}</p>
+        <p style={{ color: "#bdbdbd", fontSize: 14, lineHeight: 1.7, margin: "0 0 14px" }}>{tEn("bw_claimed_payshap")}</p>
         {payment && (
           <div style={{ display: "inline-block", fontSize: 13, fontWeight: 700, color: "#00E04A", letterSpacing: "0.1em", background: "#0a0a0a", padding: "6px 14px", borderRadius: 5, marginBottom: 22 }}>
             {tEn("bw_reference")}: {payment.name}
@@ -515,7 +517,46 @@ function PayView({
   }
 
   const hasShap = !!options?.shapId;
-  const nothing = options && !hasShap && !options.cash;
+
+  if (hasShap && step === "confirm") {
+    return (
+      <div style={box}>
+        <h3 style={{ fontSize: 22, margin: "0 0 6px", fontWeight: 800 }}>{tEn("bw_confirm_title")}</h3>
+        <p style={{ fontSize: 13, color: "#bdbdbd", margin: "0 0 14px", lineHeight: 1.6 }}>{tEn("bw_confirm_sub")}</p>
+        <div style={card}>
+          <div className="flex justify-between" style={{ fontSize: 14, padding: "3px 0" }}>
+            <span style={{ color: "#8a8a8a" }}>{tEn("bw_amount")}</span>
+            <strong>R{payment.amount}</strong>
+          </div>
+          <div className="flex justify-between gap-3" style={{ fontSize: 14, padding: "3px 0" }}>
+            <span style={{ color: "#8a8a8a" }}>{tEn("bw_pay_to")}</span>
+            <strong style={{ wordBreak: "break-all", textAlign: "right" }}>{options!.shapId}</strong>
+          </div>
+          <div className="flex justify-between gap-3" style={{ fontSize: 14, padding: "3px 0" }}>
+            <span style={{ color: "#8a8a8a" }}>{tEn("bw_reference")}</span>
+            <strong style={{ textAlign: "right" }}>{payment.name}</strong>
+          </div>
+        </div>
+        <label className="flex items-center gap-3 cursor-pointer" style={{ ...card, fontSize: 14, fontWeight: 700 }}>
+          <input type="checkbox" checked={ticked} onChange={(e) => setTicked(e.target.checked)} style={{ width: 20, height: 20, accentColor: "#00B83F" }} />
+          {tEn("bw_confirm_tick")} · R{payment.amount}
+        </label>
+        <button onClick={() => onClaim("payshap")} disabled={!ticked} className="w-full cursor-pointer" style={{ ...greenBtn, opacity: ticked ? 1 : 0.4 }}>
+          {tEn("bw_ive_paid")}
+        </button>
+        <button
+          onClick={() => {
+            setStep("details");
+            window.scrollTo({ top: 0 });
+          }}
+          className="w-full cursor-pointer"
+          style={{ ...greyBtn, marginTop: 8 }}
+        >
+          {tEn("bw_back")}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div style={box}>
@@ -531,8 +572,8 @@ function PayView({
             <span style={{ color: "#bdbdbd" }}>R{options?.price ?? 50}</span>
           </div>
         ))}
-        <div className="flex justify-between items-end" style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid #1f1f1f" }}>
-          <div>
+        <div className="flex justify-between items-end gap-3" style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid #1f1f1f" }}>
+          <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 11, color: "#8a8a8a", fontWeight: 600, textTransform: "uppercase" }}>{tEn("bw_reference")}</div>
             <div style={{ fontSize: 20, fontWeight: 800, color: "#00E04A", wordBreak: "break-word" }}>{payment.name}</div>
           </div>
@@ -543,30 +584,28 @@ function PayView({
         </div>
       </div>
 
-      {hasShap && (
+      {hasShap ? (
         <div style={card}>
           <div style={{ fontSize: 16, fontWeight: 800, marginBottom: 4 }}>{tEn("bw_pay_payshap_title")}</div>
           <p style={{ fontSize: 13, color: "#bdbdbd", margin: "0 0 6px", lineHeight: 1.6 }}>{tEn("bw_pay_payshap_steps")}</p>
           <CopyRow label={`${tEn("bw_pay_to")}${options!.shapName ? ` · ${options!.shapName}` : ""}`} value={options!.shapId} copyKey="to" copied={copied} onCopy={onCopy} copyText={tEn("bw_copy")} copiedText={tEn("bw_copied")} />
           <CopyRow label={tEn("bw_amount")} value={`${payment.amount}`} copyKey="amount" copied={copied} onCopy={onCopy} copyText={tEn("bw_copy")} copiedText={tEn("bw_copied")} />
           <CopyRow label={tEn("bw_reference")} value={payment.name} copyKey="ref" copied={copied} onCopy={onCopy} copyText={tEn("bw_copy")} copiedText={tEn("bw_copied")} />
-          <button onClick={() => onClaim("payshap")} className="w-full cursor-pointer" style={{ ...greenBtn, marginTop: 10 }}>
-            {tEn("bw_ive_paid")}
+          <button
+            onClick={() => {
+              setTicked(false);
+              setStep("confirm");
+              window.scrollTo({ top: 0 });
+            }}
+            className="w-full cursor-pointer"
+            style={{ ...greenBtn, marginTop: 10 }}
+          >
+            {tEn("bw_next")}
           </button>
         </div>
+      ) : (
+        options && <p style={{ fontSize: 13, color: "#e0c07a", lineHeight: 1.6 }}>{tEn("bw_no_pay_options")}</p>
       )}
-
-      {options?.cash && (
-        <div style={card}>
-          <div style={{ fontSize: 16, fontWeight: 800, marginBottom: 4 }}>{tEn("bw_pay_cash_title")}</div>
-          <p style={{ fontSize: 13, color: "#bdbdbd", margin: "0 0 12px", lineHeight: 1.6 }}>{tEn("bw_pay_cash_sub")}</p>
-          <button onClick={() => onClaim("cash")} className="w-full cursor-pointer" style={greyBtn}>
-            {tEn("bw_ill_pay_cash")}
-          </button>
-        </div>
-      )}
-
-      {nothing && <p style={{ fontSize: 13, color: "#e0c07a", lineHeight: 1.6 }}>{tEn("bw_no_pay_options")}</p>}
 
       <button onClick={onAnother} className="w-full cursor-pointer" style={{ ...greyBtn, marginTop: 4 }}>
         {tEn("bw_another_slip")}

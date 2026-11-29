@@ -95,9 +95,9 @@ export type BwSlip = {
   createdAt: number;
   /** Shared payment reference when a guest pays for several slips at once. */
   payRef?: string;
-  /** How the guest said they paid: PayShap, or cash at the wedding. */
+  /** How the guest said they paid (PayShap). */
   payMethod?: BwPayMethod;
-  /** When the guest tapped "I've paid" / "I'll pay cash" — still needs checking by the couple. */
+  /** When the guest confirmed they've paid — still needs checking by the couple before the slip counts. */
   claimedAt?: number;
   /** Made by the couple in preview mode before the round was launched — not a real entry. */
   test?: boolean;
@@ -105,10 +105,10 @@ export type BwSlip = {
 
 export const BW_SLIP_PRICE = 50;
 
-export type BwPayMethod = "payshap" | "cash";
+export type BwPayMethod = "payshap";
 
-/** How guests pay for slips: PayShap to the couple's ShapID, and/or cash at the wedding. */
-export type BwPaymentSettings = { shapId: string; shapName: string; cash: boolean };
+/** Where guests send PayShap payments for slips. */
+export type BwPaymentSettings = { shapId: string; shapName: string };
 
 export type BwGameState = {
   revealed: boolean;
@@ -168,5 +168,5 @@ export const emptyStore = (
   notifiedEmails: [],
   whatsappSent: [],
   copy: {},
-  bwPayment: { shapId: "", shapName: "", cash: true },
+  bwPayment: { shapId: "", shapName: "" },
 });

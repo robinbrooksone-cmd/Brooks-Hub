@@ -5,7 +5,7 @@ import { getBwPaymentSettingsAction, markBwPaymentPaidAction, setBwPaymentSettin
 import { BW_SLIP_PRICE, type BwPaymentSettings, type BwSlip } from "@/lib/types";
 import { btnGhost, btnGold, inputStyle, panelStyle } from "./AdminDashboard";
 
-/** Where guests send PayShap payments, and whether "pay cash at the wedding" is offered. */
+/** Where guests send PayShap payments. */
 export function BwPaymentSettingsPanel() {
   const [settings, setSettings] = useState<BwPaymentSettings | null>(null);
   const [saved, setSaved] = useState(false);
@@ -44,10 +44,6 @@ export function BwPaymentSettingsPanel() {
           placeholder="Name guests will see, e.g. Robin Brooks"
           style={inputStyle}
         />
-        <label className="flex items-center gap-2" style={{ fontSize: 13, color: "var(--c-ivory)", cursor: "pointer" }}>
-          <input type="checkbox" checked={settings.cash} onChange={(e) => setSettings({ ...settings, cash: e.target.checked })} />
-          Also offer &ldquo;pay cash at the wedding&rdquo;
-        </label>
         <div className="flex items-center gap-3">
           <button style={btnGold} onClick={save}>
             Save
@@ -89,7 +85,7 @@ export function BwPaymentsToCheck({ slips, onChange }: { slips: BwSlip[]; onChan
     onChange();
   };
 
-  const label = (g: Group) => (g.method === "payshap" ? "Says paid by PayShap" : g.method === "cash" ? "Paying cash at the wedding" : "Not paid yet");
+  const label = (g: Group) => (g.method === "payshap" ? "Says paid by PayShap" : "Not paid yet");
 
   return (
     <div style={panelStyle}>
@@ -100,7 +96,7 @@ export function BwPaymentsToCheck({ slips, onChange }: { slips: BwSlip[]; onChan
         <span style={{ fontSize: 12, color: claimed.length ? "#e0c07a" : "var(--c-muted)" }}>{claimed.length} waiting</span>
       </div>
       <p style={{ fontSize: 12, color: "var(--c-muted)", margin: "0 0 10px" }}>
-        Find the payment in your banking app by the guest&apos;s name and amount (or take the cash), then tap <strong>Received</strong>. That marks every
+        Find the payment in your banking app by the guest&apos;s name and amount, then tap <strong>Received</strong>. That marks every
         slip on it as paid, for both rounds.
       </p>
       <label className="flex items-center gap-2" style={{ fontSize: 12, color: "var(--c-muted)", marginBottom: 6, cursor: "pointer" }}>

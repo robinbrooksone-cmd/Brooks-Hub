@@ -286,7 +286,7 @@ export async function prepareBwPayment(slipIds: string[]): Promise<{ ref: string
   });
 }
 
-/** Guest says they've paid (PayShap) or will pay cash — the couple still confirms it. */
+/** Guest confirms they've paid by PayShap — the couple still checks the bank before the slips count. */
 export async function claimBwPayment(ref: string, method: BwPayMethod) {
   return mutate((s) => {
     const now = Date.now();

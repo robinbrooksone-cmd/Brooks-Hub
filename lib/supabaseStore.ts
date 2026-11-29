@@ -35,7 +35,7 @@ function migrate(s: Store): void {
   if (!s.photoPositions) s.photoPositions = {};
   if (!s.notifiedEmails) s.notifiedEmails = [];
   if (!s.whatsappSent) s.whatsappSent = [];
-  if (!s.bwPayment) s.bwPayment = { shapId: "", shapName: "", cash: true };
+  if (!s.bwPayment) s.bwPayment = { shapId: "", shapName: "" };
   if (!s.copy) s.copy = {};
   s.rsvps = (s.rsvps || []).map((r) => ({ ...r, notAttending: r.notAttending || [] }));
   s.seatingLayout = migrateSeatingLayout(s.seatingLayout, s.tables);

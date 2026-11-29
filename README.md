@@ -3,7 +3,7 @@
 Built with Next.js (App Router) + Supabase. Recreates the design from the
 `project/Robin & Annami Wedding.dc.html` bundle as a real, deployable site
 with working RSVPs, a guest-facing prediction game (BrooksWay) paid by
-PayShap or cash, and a password-protected dashboard for Robin & Annami to manage
+PayShap, and a password-protected dashboard for Robin & Annami to manage
 everything.
 
 ## Quick start (local)
@@ -61,23 +61,23 @@ the default (`260526`) before going live**. From there you can:
 - Drag and drop real photo files (or paste a link) onto almost any slot on the site — hero, section covers, wedding party headshots, Story moments — no code changes, no hosting elsewhere needed
 - Edit every piece of English/Afrikaans copy on the site from one searchable list, no code changes needed
 
-## BrooksWay payments (PayShap or cash)
+## BrooksWay payments (PayShap)
 
 The prediction game charges R50 a slip. Guests save as many slips as they
-like (across both rounds) and then pay once for all of them, under a short
-reference such as `BW7K2Q`:
+like (across both rounds) and then make one PayShap payment for all of them,
+with their own name as the reference:
 
-- **PayShap**: the payment screen shows Robin & Annami's ShapID, the total
-  and the reference, each with a Copy button. The guest pays in their own
-  banking app and taps **I've paid**.
-- **Cash at the wedding**: the guest taps **I'll pay cash** and pays at the
-  BrooksWay table, quoting the reference.
+1. The payment screen shows Robin & Annami's ShapID, the total and the
+   reference (the guest's name), each with a Copy button. The guest pays in
+   their own banking app, comes back and taps **Next**.
+2. On the next screen they tick "Yes, I've paid" and tap **Confirm
+   payment**.
 
-Set the ShapID, the name guests see, and whether cash is offered in
-`/admin` → BrooksWay → **Payment settings** (stored in the shared store, no
-redeploy needed). Payments aren't confirmed automatically: **Payments to
-check** lists each reference with its amount and names, and **Received**
-marks every slip on it as paid.
+Set the ShapID and the name guests see in `/admin` → BrooksWay → **Payment
+settings** (stored in the shared store, no redeploy needed). Confirming
+doesn't make a slip count: **Payments to check** lists each payment with
+its name and amount, and only **Received**, once the money is in the bank,
+marks the slips as paid.
 
 To try the whole flow before a round is launched, use **Test before
 launching** → **Open preview** (`/games?preview=1` while logged in as admin).

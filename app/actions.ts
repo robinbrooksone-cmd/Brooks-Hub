@@ -98,10 +98,10 @@ export async function getMySlipsAction(ids: string[]) {
 
 // ---------- Public: paying for slips ----------
 
-/** What the payment screen offers: PayShap (once a ShapID is set) and/or cash at the wedding. */
-export async function getBwPaymentOptionsAction(): Promise<{ shapId: string; shapName: string; cash: boolean; price: number }> {
+/** What the payment screen shows: the couple's PayShap details (empty until a ShapID is set). */
+export async function getBwPaymentOptionsAction(): Promise<{ shapId: string; shapName: string; price: number }> {
   const pay = await store.getBwPaymentSettings();
-  return { shapId: pay.shapId, shapName: pay.shapName, cash: pay.cash, price: BW_SLIP_PRICE };
+  return { shapId: pay.shapId, shapName: pay.shapName, price: BW_SLIP_PRICE };
 }
 
 /** Put this device's unpaid slips under one payment reference. */
@@ -110,7 +110,7 @@ export async function prepareBwPaymentAction(slipIds: string[]) {
 }
 
 export async function claimBwPaymentAction(ref: string, method: BwPayMethod) {
-  if (method !== "payshap" && method !== "cash") throw new Error("Unsupported payment method");
+  if (method !== "payshap") throw new Error("Unsupported payment method");
   await store.claimBwPayment(ref, method);
   revalidatePath("/admin");
 }
@@ -291,7 +291,7 @@ export async function getBwPaymentSettingsAction(): Promise<BwPaymentSettings> {
 
 export async function setBwPaymentSettingsAction(settings: BwPaymentSettings) {
   await auth.requireAdmin();
-  await store.setBwPaymentSettings({ shapId: settings.shapId.trim(), shapName: settings.shapName.trim(), cash: !!settings.cash });
+  await store.setBwPaymentSettings({ shapId: settings.shapId.trim(), shapName: settings.shapName.trim() });
   revalidatePath("/games");
 }
 
