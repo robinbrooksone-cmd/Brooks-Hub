@@ -17,7 +17,7 @@ import type { BwGame, BwGameState, BwPayMethod, BwQuestion, BwSlip } from "@/lib
 
 type View = "home" | "play" | "pay" | "myslips" | "slipdetail" | "winners";
 type PayOptions = { shapId: string; shapName: string; cash: boolean; price: number };
-type Payment = { ref: string; amount: number; tickets: string[] };
+type Payment = { ref: string; name: string; amount: number; tickets: string[] };
 type BwState = { ceremony: BwGameState; reception: BwGameState };
 type BwQuestions = { ceremony: BwQuestion[]; reception: BwQuestion[] };
 
@@ -73,7 +73,7 @@ export default function GamesPage() {
 
   async function saveSlip() {
     setPaying(true);
-    const slip = await submitBwSlipAction({ game, name: name || "Guest", answers });
+    const slip = await submitBwSlipAction({ game, name: name.trim(), answers });
     addMySlipId(slip.id);
     await openPay();
     setPaying(false);
@@ -279,9 +279,9 @@ export default function GamesPage() {
               </div>
               <button
                 onClick={saveSlip}
-                disabled={answered < questions.length || paying}
+                disabled={answered < questions.length || !name.trim() || paying}
                 className="w-full cursor-pointer"
-                style={{ padding: 16, background: "#00B83F", border: "none", borderRadius: 6, color: "#000", fontSize: 15, fontWeight: 800, opacity: answered < questions.length || paying ? 0.5 : 1 }}
+                style={{ padding: 16, background: "#00B83F", border: "none", borderRadius: 6, color: "#000", fontSize: 15, fontWeight: 800, opacity: answered < questions.length || !name.trim() || paying ? 0.5 : 1 }}
               >
                 {paying ? tEn("bw_saving") : tEn("bw_save_slip")}
               </button>
@@ -488,7 +488,7 @@ function PayView({
         <p style={{ color: "#bdbdbd", fontSize: 14, lineHeight: 1.7, margin: "0 0 14px" }}>{tEn(claimed === "cash" ? "bw_claimed_cash" : "bw_claimed_payshap")}</p>
         {payment && (
           <div style={{ display: "inline-block", fontSize: 13, fontWeight: 700, color: "#00E04A", letterSpacing: "0.1em", background: "#0a0a0a", padding: "6px 14px", borderRadius: 5, marginBottom: 22 }}>
-            {tEn("bw_reference")}: {payment.ref}
+            {tEn("bw_reference")}: {payment.name}
           </div>
         )}
         <div className="flex gap-2">
@@ -534,7 +534,7 @@ function PayView({
         <div className="flex justify-between items-end" style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid #1f1f1f" }}>
           <div>
             <div style={{ fontSize: 11, color: "#8a8a8a", fontWeight: 600, textTransform: "uppercase" }}>{tEn("bw_reference")}</div>
-            <div style={{ fontSize: 20, fontWeight: 800, color: "#00E04A", letterSpacing: "0.08em" }}>{payment.ref}</div>
+            <div style={{ fontSize: 20, fontWeight: 800, color: "#00E04A", wordBreak: "break-word" }}>{payment.name}</div>
           </div>
           <div style={{ textAlign: "right" }}>
             <div style={{ fontSize: 11, color: "#8a8a8a", fontWeight: 600, textTransform: "uppercase" }}>{tEn("bw_total")}</div>
@@ -549,7 +549,7 @@ function PayView({
           <p style={{ fontSize: 13, color: "#bdbdbd", margin: "0 0 6px", lineHeight: 1.6 }}>{tEn("bw_pay_payshap_steps")}</p>
           <CopyRow label={`${tEn("bw_pay_to")}${options!.shapName ? ` · ${options!.shapName}` : ""}`} value={options!.shapId} copyKey="to" copied={copied} onCopy={onCopy} copyText={tEn("bw_copy")} copiedText={tEn("bw_copied")} />
           <CopyRow label={tEn("bw_amount")} value={`${payment.amount}`} copyKey="amount" copied={copied} onCopy={onCopy} copyText={tEn("bw_copy")} copiedText={tEn("bw_copied")} />
-          <CopyRow label={tEn("bw_reference")} value={payment.ref} copyKey="ref" copied={copied} onCopy={onCopy} copyText={tEn("bw_copy")} copiedText={tEn("bw_copied")} />
+          <CopyRow label={tEn("bw_reference")} value={payment.name} copyKey="ref" copied={copied} onCopy={onCopy} copyText={tEn("bw_copy")} copiedText={tEn("bw_copied")} />
           <button onClick={() => onClaim("payshap")} className="w-full cursor-pointer" style={{ ...greenBtn, marginTop: 10 }}>
             {tEn("bw_ive_paid")}
           </button>

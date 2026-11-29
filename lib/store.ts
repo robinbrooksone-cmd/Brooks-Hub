@@ -252,8 +252,9 @@ export async function getBwSlips() {
   return s.bwSlips;
 }
 
-// One payment can cover several slips: they share a short reference like
-// "BW7K2Q" that the guest uses on their PayShap or cash payment.
+// One payment can cover several slips: they share an internal code like
+// "BW7K2Q". Guests use their own name as the bank reference; the code is
+// only shown to the couple, to tell two payments under the same name apart.
 const REF_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O or 1/I lookalikes
 
 function newPayRef(taken: Set<string>): string {
@@ -269,7 +270,7 @@ function newPayRef(taken: Set<string>): string {
  * claimed) under one reference — reusing their existing one if they already
  * share it. Returns null if there's nothing left to pay.
  */
-export async function prepareBwPayment(slipIds: string[]): Promise<{ ref: string; amount: number; tickets: string[] } | null> {
+export async function prepareBwPayment(slipIds: string[]): Promise<{ ref: string; name: string; amount: number; tickets: string[] } | null> {
   return mutate((s) => {
     const ids = new Set(slipIds);
     const due = s.bwSlips.filter((x) => ids.has(x.id) && !x.paid && !x.claimedAt);
@@ -279,7 +280,9 @@ export async function prepareBwPayment(slipIds: string[]): Promise<{ ref: string
     const clean = shared && s.bwSlips.every((x) => x.payRef !== shared || due.includes(x));
     const ref = clean ? shared! : newPayRef(new Set(s.bwSlips.map((x) => x.payRef).filter((r): r is string => !!r)));
     due.forEach((x) => (x.payRef = ref));
-    return { ref, amount: due.length * BW_SLIP_PRICE, tickets: due.map((x) => x.ticket) };
+    // Guests pay with their name as the bank reference; the code just groups the slips.
+    const name = [...due].sort((a, b) => b.createdAt - a.createdAt)[0].name;
+    return { ref, name, amount: due.length * BW_SLIP_PRICE, tickets: due.map((x) => x.ticket) };
   });
 }
 

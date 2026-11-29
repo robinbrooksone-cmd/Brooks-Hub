@@ -5,11 +5,21 @@ import { getWhatsappContactsAction, setWhatsappSentAction } from "@/app/actions"
 import type { WhatsappContact } from "@/lib/whatsapp";
 import { btnGhost, btnGold, inputStyle, panelStyle } from "./AdminDashboard";
 
-const DEFAULT_MESSAGE = `Hallo {name}! 🎉 BrooksWay is oop! Maak jou voorspellings vir Robin & Annami se troue en wen die kroegrekening: {link}
+const DEFAULT_MESSAGE = `🎉 BrooksWay is oop! 🎉
+Voorspel wat by Robin & Annami se troue gaan gebeur en wen die kroegrekening! 🍻 R50 per strokie, bou soveel as wat jy wil.
 
-Hi {name}! BrooksWay is open: make your predictions for Robin & Annami's wedding and win the bar tab: {link}`;
+👉 Speel hier: {link}
 
-const DRAFT_KEY = "bw-whatsapp-message";
+Betaal maklik met PayShap (gebruik jou naam as verwysing) of kontant by die troue.
+
+🎉 BrooksWay is open! 🎉
+Predict what happens at Robin & Annami's wedding and win the bar tab! 🍻 R50 a slip, build as many as you like.
+
+👉 Play here: {link}
+
+Pay easily with PayShap (use your name as the reference) or cash at the wedding.`;
+
+const DRAFT_KEY = "bw-whatsapp-message-v2"; // bumped when the default message changes
 
 function readDraft(): string {
   try {
@@ -69,7 +79,7 @@ export function WhatsappPanel() {
       </div>
       <p style={{ fontSize: 12, color: "var(--c-muted)", margin: "0 0 12px" }}>
         One row per household that RSVP&apos;d yes. Tap <strong>WhatsApp</strong>, press Send in WhatsApp, then come back for the next one. It&apos;s marked
-        as sent for both of you. <code>{"{name}"}</code> becomes each guest&apos;s first name and <code>{"{link}"}</code> the BrooksWay page.
+        as sent for both of you. <code>{"{link}"}</code> becomes the BrooksWay link.
       </p>
 
       <textarea

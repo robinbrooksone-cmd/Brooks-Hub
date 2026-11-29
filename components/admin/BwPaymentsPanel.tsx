@@ -28,8 +28,8 @@ export function BwPaymentSettingsPanel() {
         Payment settings
       </div>
       <p style={{ fontSize: 12, color: "var(--c-muted)", margin: "0 0 14px" }}>
-        Guests pay for all their slips in one go, with a reference like <strong>BW7K2Q</strong>. Put your PayShap ShapID here exactly as your banking app
-        shows it (e.g. 0761234567@yourbank). Leave it empty to hide the PayShap option.
+        Guests pay for all their slips in one go, using their own name as the reference. Put your PayShap ShapID here exactly as your banking app shows
+        it (e.g. 0761234567@yourbank). Leave it empty to hide the PayShap option.
       </p>
       <div className="flex flex-col gap-2.5">
         <input
@@ -100,8 +100,8 @@ export function BwPaymentsToCheck({ slips, onChange }: { slips: BwSlip[]; onChan
         <span style={{ fontSize: 12, color: claimed.length ? "#e0c07a" : "var(--c-muted)" }}>{claimed.length} waiting</span>
       </div>
       <p style={{ fontSize: 12, color: "var(--c-muted)", margin: "0 0 10px" }}>
-        Find the payment in your banking app by its reference (or take the cash), then tap <strong>Received</strong>. That marks every slip on it as paid,
-        for both rounds.
+        Find the payment in your banking app by the guest&apos;s name and amount (or take the cash), then tap <strong>Received</strong>. That marks every
+        slip on it as paid, for both rounds.
       </p>
       <label className="flex items-center gap-2" style={{ fontSize: 12, color: "var(--c-muted)", marginBottom: 6, cursor: "pointer" }}>
         <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
@@ -111,12 +111,12 @@ export function BwPaymentsToCheck({ slips, onChange }: { slips: BwSlip[]; onChan
         <div key={g.ref} className="flex justify-between items-center flex-wrap gap-2" style={{ padding: "10px 0", borderTop: "1px solid var(--c-line)" }}>
           <div>
             <div style={{ fontSize: 14, color: "var(--c-ivory)" }}>
-              <span style={{ color: "var(--c-gold)", fontWeight: 700, letterSpacing: "0.06em" }}>{g.ref}</span> · R{g.slips.length * BW_SLIP_PRICE} ·{" "}
-              {[...new Set(g.slips.map((s) => s.name))].join(", ")}
+              <span style={{ color: "var(--c-gold)", fontWeight: 700 }}>{[...new Set(g.slips.map((s) => s.name))].join(", ")}</span> · R
+              {g.slips.length * BW_SLIP_PRICE}
               {g.slips.some((s) => s.test) && <span style={{ color: "#e0c07a", fontSize: 11, fontWeight: 700 }}> · TEST</span>}
             </div>
             <div style={{ fontSize: 11, color: g.claimedAt ? "#e0c07a" : "var(--c-muted)" }}>
-              {label(g)} · {g.slips.length} slip{g.slips.length === 1 ? "" : "s"} ({g.slips.map((s) => `#${s.ticket}`).join(", ")})
+              {label(g)} · {g.slips.length} slip{g.slips.length === 1 ? "" : "s"} ({g.slips.map((s) => `#${s.ticket}`).join(", ")}) · code {g.ref}
               {g.claimedAt ? ` · ${new Date(g.claimedAt).toLocaleString()}` : ""}
             </div>
           </div>
