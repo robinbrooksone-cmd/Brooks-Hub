@@ -6,12 +6,10 @@ import * as store from "@/lib/store";
 import * as auth from "@/lib/adminAuth";
 import { sendBrooksWayLaunchEmail, sendRsvpConfirmationEmail } from "@/lib/email";
 import { uploadPhoto } from "@/lib/storage";
-import { buildPayfastCheckout, resolvePayfastCredentials, type PayfastCheckout } from "@/lib/payfast";
 import { BW_SLIP_PRICE } from "@/lib/types";
-import type { BwGame, BwPayMethod, BwPaymentSettings, BwQuestion, PayfastSettings, RsvpMember, SeatingLayout, StoryItem } from "@/lib/types";
+import type { BwGame, BwPayMethod, BwPaymentSettings, BwQuestion, RsvpMember, SeatingLayout, StoryItem } from "@/lib/types";
 import type { Family } from "@/lib/roster";
 
-const GAME_TITLES: Record<BwGame, string> = { ceremony: "Ceremony Predictions", reception: "Reception Predictions" };
 
 async function siteBaseUrl(): Promise<string> {
   const h = await headers();
@@ -100,10 +98,10 @@ export async function getMySlipsAction(ids: string[]) {
 
 // ---------- Public: paying for slips ----------
 
-/** What the payment screen may offer. PayFast only appears once real (live) credentials are set. */
-export async function getBwPaymentOptionsAction(): Promise<{ shapId: string; shapName: string; cash: boolean; payfast: boolean; price: number }> {
-  const [pay, payfast] = await Promise.all([store.getBwPaymentSettings(), store.getPayfastSettings()]);
-  return { shapId: pay.shapId, shapName: pay.shapName, cash: pay.cash, payfast: resolvePayfastCredentials(payfast).live, price: BW_SLIP_PRICE };
+/** What the payment screen offers: PayShap (once a ShapID is set) and/or cash at the wedding. */
+export async function getBwPaymentOptionsAction(): Promise<{ shapId: string; shapName: string; cash: boolean; price: number }> {
+  const pay = await store.getBwPaymentSettings();
+  return { shapId: pay.shapId, shapName: pay.shapName, cash: pay.cash, price: BW_SLIP_PRICE };
 }
 
 /** Put this device's unpaid slips under one payment reference. */
@@ -115,48 +113,6 @@ export async function claimBwPaymentAction(ref: string, method: BwPayMethod) {
   if (method !== "payshap" && method !== "cash") throw new Error("Unsupported payment method");
   await store.claimBwPayment(ref, method);
   revalidatePath("/admin");
-}
-
-export async function startPayfastCheckoutAction(ref: string): Promise<PayfastCheckout> {
-  const slips = (await store.getBwSlips()).filter((s) => s.payRef === ref && !s.paid);
-  if (slips.length === 0) throw new Error("Nothing to pay for");
-
-  const settings = await store.getPayfastSettings();
-  const creds = resolvePayfastCredentials(settings);
-  const base = await siteBaseUrl();
-  const games = [...new Set(slips.map((s) => GAME_TITLES[s.game]))].join(" & ");
-  return buildPayfastCheckout(creds, {
-    mPaymentId: ref,
-    amount: slips.length * BW_SLIP_PRICE,
-    itemName: `BrooksWay — ${slips.length} slip${slips.length === 1 ? "" : "s"}`,
-    itemDescription: `${games} · ref ${ref}`,
-    nameFirst: slips[0].name,
-    returnUrl: `${base}/games?paid=${ref}`,
-    cancelUrl: `${base}/games?cancelled=${ref}`,
-    notifyUrl: `${base}/api/payfast/notify`,
-  });
-}
-
-// ---------- Public: PayFast status (for the "test mode" banner) ----------
-
-export async function getPayfastStatusAction(): Promise<{ isLive: boolean }> {
-  const settings = await store.getPayfastSettings();
-  const creds = resolvePayfastCredentials(settings);
-  return { isLive: creds.live };
-}
-
-// ---------- Admin: PayFast settings ----------
-
-export async function getPayfastSettingsAction(): Promise<PayfastSettings> {
-  await auth.requireAdmin();
-  return store.getPayfastSettings();
-}
-
-export async function setPayfastSettingsAction(settings: PayfastSettings) {
-  await auth.requireAdmin();
-  await store.setPayfastSettings(settings);
-  revalidatePath("/admin");
-  revalidatePath("/games");
 }
 
 // ---------- Public: photo overrides ----------

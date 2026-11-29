@@ -95,7 +95,7 @@ export type BwSlip = {
   createdAt: number;
   /** Shared payment reference when a guest pays for several slips at once. */
   payRef?: string;
-  /** How the guest said they paid (PayShap / cash) or how they're paying (PayFast). */
+  /** How the guest said they paid: PayShap, or cash at the wedding. */
   payMethod?: BwPayMethod;
   /** When the guest tapped "I've paid" / "I'll pay cash" — still needs checking by the couple. */
   claimedAt?: number;
@@ -105,7 +105,7 @@ export type BwSlip = {
 
 export const BW_SLIP_PRICE = 50;
 
-export type BwPayMethod = "payshap" | "cash" | "payfast";
+export type BwPayMethod = "payshap" | "cash";
 
 /** How guests pay for slips: PayShap to the couple's ShapID, and/or cash at the wedding. */
 export type BwPaymentSettings = { shapId: string; shapName: string; cash: boolean };
@@ -125,8 +125,6 @@ export type PhotoPosition = { x: number; y: number }; // percentages, 0-100
 
 export type StoryItem = { year: string; title: Bilingual; text?: string; image: string; position?: PhotoPosition };
 
-export type PayfastSettings = { merchantId: string; merchantKey: string; passphrase: string; live: boolean };
-
 export type Store = {
   families: Family[];
   rsvps: Rsvp[];
@@ -144,7 +142,6 @@ export type Store = {
   notifiedEmails: string[]; // guests already sent the "BrooksWay is open" email
   whatsappSent: string[]; // WhatsApp numbers already messaged from the admin list
   copy: Record<string, { en: string; af: string }>; // dict key -> override text, sparse
-  payfast: PayfastSettings;
   bwPayment: BwPaymentSettings;
 };
 
@@ -171,6 +168,5 @@ export const emptyStore = (
   notifiedEmails: [],
   whatsappSent: [],
   copy: {},
-  payfast: { merchantId: "", merchantKey: "", passphrase: "", live: false },
   bwPayment: { shapId: "", shapName: "", cash: true },
 });

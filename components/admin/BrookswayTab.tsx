@@ -7,7 +7,6 @@ import {
   getBwQuestionsAction,
   getBwSlipsAdminAction,
   getBwStateAction,
-  getPayfastSettingsAction,
   getUnnotifiedCountAction,
   markSlipPaidAction,
   moveBwQuestionAction,
@@ -17,10 +16,9 @@ import {
   setBwPrizeAction,
   setBwResultAction,
   setBwRevealedAction,
-  setPayfastSettingsAction,
   updateBwQuestionAction,
 } from "@/app/actions";
-import type { BwGame, BwGameState, BwQuestion, BwSlip, PayfastSettings } from "@/lib/types";
+import type { BwGame, BwGameState, BwQuestion, BwSlip } from "@/lib/types";
 import { btnGhost, btnGold, inputStyle, panelStyle } from "./AdminDashboard";
 import { WhatsappPanel } from "./WhatsappPanel";
 import { BwPaymentSettingsPanel, BwPaymentsToCheck } from "./BwPaymentsPanel";
@@ -83,8 +81,6 @@ export function BrookswayTab() {
       <BwPaymentsToCheck slips={slips} onChange={refresh} />
 
       <BwPaymentSettingsPanel />
-
-      <PayfastSettingsPanel />
 
       <div style={panelStyle}>
         <div className="font-display" style={{ fontSize: 20, color: "var(--c-ivory)", marginBottom: 6 }}>
@@ -258,101 +254,6 @@ export function BrookswayTab() {
             );
           })}
           {gameSlips.length === 0 && <div style={{ color: "var(--c-muted)", fontSize: 13 }}>No slips yet for this game.</div>}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function PayfastSettingsPanel() {
-  const [settings, setSettings] = useState<PayfastSettings | null>(null);
-  const [merchantId, setMerchantId] = useState("");
-  const [merchantKey, setMerchantKey] = useState("");
-  const [passphrase, setPassphrase] = useState("");
-  const [live, setLive] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [showKey, setShowKey] = useState(false);
-
-  const refresh = () =>
-    getPayfastSettingsAction().then((s) => {
-      setSettings(s);
-      setMerchantId(s.merchantId);
-      setMerchantKey(s.merchantKey);
-      setPassphrase(s.passphrase);
-      setLive(s.live);
-    });
-
-  useEffect(() => {
-    refresh();
-  }, []);
-
-  if (!settings) return null;
-
-  const hasRealCreds = !!(merchantId && merchantKey);
-  const isReallyLive = hasRealCreds && live;
-
-  return (
-    <div style={panelStyle}>
-      <div className="flex justify-between items-center flex-wrap gap-2" style={{ marginBottom: 6 }}>
-        <div className="font-display" style={{ fontSize: 20, color: "var(--c-ivory)" }}>
-          PayFast Settings
-        </div>
-        <span
-          style={{
-            fontSize: 11,
-            fontWeight: 700,
-            padding: "5px 12px",
-            borderRadius: 20,
-            background: isReallyLive ? "#2a0a0a" : "#0a2a14",
-            color: isReallyLive ? "#ff8a80" : "#8fe3ad",
-          }}
-        >
-          {isReallyLive ? "● LIVE — real payments" : "● Sandbox — safe testing"}
-        </span>
-      </div>
-      <p style={{ fontSize: 12, color: "var(--c-muted)", margin: "0 0 16px" }}>
-        Once your PayFast Individual account is verified, paste your Merchant ID and Merchant Key here and save —
-        BrooksWay checkout switches to real payments immediately, no redeploy needed. Leave blank to keep using
-        PayFast&apos;s safe sandbox (fake payments, fully testable, never real money).
-      </p>
-      <div className="flex flex-col gap-2.5">
-        <input value={merchantId} onChange={(e) => setMerchantId(e.target.value)} placeholder="Merchant ID" style={inputStyle} />
-        <div className="flex gap-2">
-          <input
-            value={merchantKey}
-            onChange={(e) => setMerchantKey(e.target.value)}
-            placeholder="Merchant Key"
-            type={showKey ? "text" : "password"}
-            style={{ ...inputStyle, flex: 1 }}
-          />
-          <button style={{ ...btnGhost, padding: "8px 14px" }} onClick={() => setShowKey((v) => !v)}>
-            {showKey ? "Hide" : "Show"}
-          </button>
-        </div>
-        <input
-          value={passphrase}
-          onChange={(e) => setPassphrase(e.target.value)}
-          placeholder="Passphrase (optional, must match your PayFast integration settings)"
-          type={showKey ? "text" : "password"}
-          style={inputStyle}
-        />
-        <label className="flex items-center gap-2 cursor-pointer" style={{ fontSize: 13, color: "var(--c-ivory)" }}>
-          <input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} disabled={!hasRealCreds} />
-          Use live payments {!hasRealCreds && <span style={{ color: "var(--c-muted)" }}>(needs Merchant ID + Key first)</span>}
-        </label>
-        <div className="flex items-center gap-2">
-          <button
-            style={btnGold}
-            onClick={async () => {
-              await setPayfastSettingsAction({ merchantId, merchantKey, passphrase, live });
-              setSaved(true);
-              setTimeout(() => setSaved(false), 1800);
-              refresh();
-            }}
-          >
-            Save
-          </button>
-          {saved && <span style={{ color: "#8fe3ad", fontSize: 12 }}>Saved ✓</span>}
         </div>
       </div>
     </div>

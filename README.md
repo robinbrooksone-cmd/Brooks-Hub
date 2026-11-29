@@ -2,8 +2,8 @@
 
 Built with Next.js (App Router) + Supabase. Recreates the design from the
 `project/Robin & Annami Wedding.dc.html` bundle as a real, deployable site
-with working RSVPs, a guest-facing prediction game (BrooksWay) with PayFast
-payment, and a password-protected dashboard for Robin & Annami to manage
+with working RSVPs, a guest-facing prediction game (BrooksWay) paid by
+PayShap or cash, and a password-protected dashboard for Robin & Annami to manage
 everything.
 
 ## Quick start (local)
@@ -61,49 +61,28 @@ the default (`260526`) before going live**. From there you can:
 - Drag and drop real photo files (or paste a link) onto almost any slot on the site — hero, section covers, wedding party headshots, Story moments — no code changes, no hosting elsewhere needed
 - Edit every piece of English/Afrikaans copy on the site from one searchable list, no code changes needed
 
-## BrooksWay payments (PayFast)
+## BrooksWay payments (PayShap or cash)
 
-The prediction game charges R50 a slip, paid through **PayFast**'s hosted
-checkout — a real "Pay Now" flow (card, Instant EFT, and other SA payment
-methods) with automatic confirmation, registered as an **Individual**
-account (no company/CIPC registration needed).
+The prediction game charges R50 a slip. Guests save as many slips as they
+like (across both rounds) and then pay once for all of them, under a short
+reference such as `BW7K2Q`:
 
-How it works: guest builds a slip → gets redirected to PayFast's hosted
-checkout page → pays → gets redirected back with a confirmation screen.
-Behind the scenes, PayFast POSTs a webhook (**ITN** — Instant Transaction
-Notification) to `/api/payfast/notify` the moment payment completes, which
-verifies the signature, double-checks with PayFast that it's genuine, and
-marks the slip paid automatically — no manual bank-checking needed. The
-"Mark paid" button in `/admin` → BrooksWay still exists as a manual
-fallback, just in case.
+- **PayShap**: the payment screen shows Robin & Annami's ShapID, the total
+  and the reference, each with a Copy button. The guest pays in their own
+  banking app and taps **I've paid**.
+- **Cash at the wedding**: the guest taps **I'll pay cash** and pays at the
+  BrooksWay table, quoting the reference.
 
-**Important**: the ITN webhook needs a real, publicly reachable HTTPS URL —
-PayFast's servers can't reach `localhost`. So automatic confirmation only
-actually works once this is deployed; locally you can still test the
-checkout redirect itself with PayFast's sandbox (see below), you just won't
-see the slip auto-confirm until it's live.
+Set the ShapID, the name guests see, and whether cash is offered in
+`/admin` → BrooksWay → **Payment settings** (stored in the shared store, no
+redeploy needed). Payments aren't confirmed automatically: **Payments to
+check** lists each reference with its amount and names, and **Received**
+marks every slip on it as paid.
 
-**Credentials are set from `/admin` → BrooksWay → PayFast Settings — not an
-environment variable.** That means Robin & Annami can add their real
-Merchant ID/Key themselves the moment their account is verified, with no
-redeploy and no need to involve a developer.
-
-To go live:
-1. Sign up free at [payfast.io](https://www.payfast.io), choosing
-   **Individual** as the account type — just your name, SA ID number, and
-   the bank account you want payouts in.
-2. Find your **Merchant ID** and **Merchant Key** under Settings →
-   Integration.
-3. In `/admin` → BrooksWay, paste them into the **PayFast Settings** panel.
-   A Passphrase is optional but recommended (any string — must match what
-   you set in PayFast's integration settings).
-4. Tick **Use live payments** and hit Save. Checkout switches from sandbox
-   to real payments immediately — the panel shows a clear LIVE/Sandbox
-   status badge so it's always obvious which mode you're in.
-
-Until real credentials are entered, checkout automatically uses PayFast's
-public sandbox test merchant — fully clickable and testable (PayFast
-publishes test card numbers for this), never touches real money.
+To try the whole flow before a round is launched, use **Test before
+launching** → **Open preview** (`/games?preview=1` while logged in as admin).
+Slips made in a round that isn't launched are marked TEST and can be removed
+with **Delete test slips**; guests can't submit to an unlaunched round.
 
 ## Launching BrooksWay & notifying guests
 

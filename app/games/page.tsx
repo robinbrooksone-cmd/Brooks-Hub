@@ -9,15 +9,14 @@ import {
   getBwStateAction,
   getMySlipsAction,
   prepareBwPaymentAction,
-  startPayfastCheckoutAction,
   submitBwSlipAction,
 } from "@/app/actions";
 import { useLang } from "@/components/LangProvider";
 import type { DictKey } from "@/lib/dict";
 import type { BwGame, BwGameState, BwPayMethod, BwQuestion, BwSlip } from "@/lib/types";
 
-type View = "home" | "play" | "pay" | "confirm" | "myslips" | "slipdetail" | "winners";
-type PayOptions = { shapId: string; shapName: string; cash: boolean; payfast: boolean; price: number };
+type View = "home" | "play" | "pay" | "myslips" | "slipdetail" | "winners";
+type PayOptions = { shapId: string; shapName: string; cash: boolean; price: number };
 type Payment = { ref: string; amount: number; tickets: string[] };
 type BwState = { ceremony: BwGameState; reception: BwGameState };
 type BwQuestions = { ceremony: BwQuestion[]; reception: BwQuestion[] };
@@ -37,22 +36,6 @@ function addMySlipId(id: string) {
   window.localStorage.setItem(MY_SLIPS_KEY, JSON.stringify([...ids, id]));
 }
 
-/** Builds a real HTML form and submits it — the standard way to redirect a browser to PayFast's hosted checkout. */
-function redirectToPayfast(processUrl: string, fields: Record<string, string>) {
-  const form = document.createElement("form");
-  form.method = "POST";
-  form.action = processUrl;
-  for (const [k, v] of Object.entries(fields)) {
-    const input = document.createElement("input");
-    input.type = "hidden";
-    input.name = k;
-    input.value = v;
-    form.appendChild(input);
-  }
-  document.body.appendChild(form);
-  form.submit();
-}
-
 export default function GamesPage() {
   const { tEn } = useLang();
   const [view, setView] = useState<View>("home");
@@ -61,8 +44,6 @@ export default function GamesPage() {
   const [bwQuestions, setBwQuestions] = useState<BwQuestions | null>(null);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [name, setName] = useState("");
-  const [returnTickets, setReturnTickets] = useState<string[]>([]);
-  const [returnStatus, setReturnStatus] = useState<"cancelled" | "pending" | "paid" | null>(null);
   const [paying, setPaying] = useState(false);
   const [mySlips, setMySlips] = useState<BwSlip[]>([]);
   const [detailSlip, setDetailSlip] = useState<BwSlip | null>(null);
@@ -79,32 +60,6 @@ export default function GamesPage() {
     getBwPaymentOptionsAction().then(setPayOptions);
     if (new URLSearchParams(window.location.search).get("preview") === "1") getBwPreviewAction().then(setPreview);
 
-    // Handle the redirect back from PayFast (return_url / cancel_url).
-    const params = new URLSearchParams(window.location.search);
-    // paid / cancelled carry the payment reference (older links: a single slip id).
-    const paidRef = params.get("paid");
-    const cancelledId = params.get("cancelled");
-    if (paidRef) {
-      setReturnStatus("pending");
-      setView("confirm");
-      let attempts = 0;
-      const poll = async () => {
-        const slips = (await getMySlipsAction(readMySlipIds())).filter((x) => x.payRef === paidRef || x.id === paidRef);
-        if (slips.length > 0) {
-          setReturnTickets(slips.map((x) => x.ticket));
-          if (slips.every((x) => x.paid)) {
-            setReturnStatus("paid");
-            return;
-          }
-        }
-        attempts++;
-        if (attempts < 6) setTimeout(poll, 2000);
-      };
-      poll();
-    } else if (cancelledId) {
-      setReturnStatus("cancelled");
-      setView("confirm");
-    }
   }, []);
 
   const questions = bwQuestions?.[game] || [];
@@ -139,14 +94,6 @@ export default function GamesPage() {
     if (!payment) return;
     await claimBwPaymentAction(payment.ref, method);
     setClaimed(method);
-  }
-
-  async function payWithPayfast() {
-    if (!payment) return;
-    setPaying(true);
-    const checkout = await startPayfastCheckoutAction(payment.ref);
-    redirectToPayfast(checkout.processUrl, checkout.fields);
-    // Browser navigates away here; paying stays true until the page unloads.
   }
 
   async function copy(text: string, key: string) {
@@ -353,61 +300,15 @@ export default function GamesPage() {
             slips={mySlips.filter((x) => payment && x.payRef === payment.ref)}
             gameTitle={(g) => gameMeta[g].title}
             claimed={claimed}
-            paying={paying}
             copied={copied}
             onCopy={copy}
             onClaim={claim}
-            onPayfast={payWithPayfast}
             onAnother={() => {
               setAnswers({});
               setView("home");
             }}
             onMySlips={openMySlips}
           />
-        )}
-
-        {view === "confirm" && (
-          <div style={{ background: "#121212", border: "1px solid #262626", borderRadius: 8, padding: "30px 26px", color: "#fff", textAlign: "center" }}>
-            {returnStatus === "cancelled" && (
-              <>
-                <div style={{ fontSize: 40 }}>✕</div>
-                <h3 style={{ fontSize: 22, margin: "8px 0 4px", fontWeight: 800 }}>{tEn("bw_cancelled_title")}</h3>
-                <p style={{ color: "#8a8a8a", fontSize: 13, margin: "0 0 24px" }}>{tEn("bw_cancelled_sub")}</p>
-              </>
-            )}
-            {returnStatus === "pending" && (
-              <>
-                <div style={{ width: 40, height: 40, margin: "0 auto 16px", border: "3px solid #262626", borderTopColor: "#00E04A", borderRadius: "50%", animation: "spin 1s linear infinite" }} />
-                <h3 style={{ fontSize: 22, margin: "0 0 4px", fontWeight: 800 }}>{tEn("bw_confirming_title")}</h3>
-                <p style={{ color: "#8a8a8a", fontSize: 13, margin: "0 0 24px" }}>{tEn("bw_confirming_sub")}</p>
-              </>
-            )}
-            {returnStatus === "paid" && returnTickets.length > 0 && (
-              <>
-                <div style={{ width: 66, height: 66, margin: "0 auto 18px", borderRadius: "50%", background: "#00B83F", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 34, color: "#000", fontWeight: 800 }}>✓</div>
-                <h3 style={{ fontSize: 26, margin: "0 0 8px", fontWeight: 800 }}>{tEn("bw_confirmed_title")}</h3>
-                <p style={{ color: "#bdbdbd", fontSize: 15, lineHeight: 1.7, margin: "0 0 8px" }}>{tEn("bw_confirmed_sub")}</p>
-                <div style={{ display: "inline-block", fontFamily: "Arial,Helvetica,sans-serif", fontSize: 13, fontWeight: 700, color: "#00E04A", letterSpacing: "0.1em", background: "#0a0a0a", padding: "6px 14px", borderRadius: 5, marginBottom: 24 }}>
-                  SLIP #{returnTickets.join(" · #")}
-                </div>
-              </>
-            )}
-            <div className="flex gap-2">
-              <button onClick={openMySlips} className="flex-1 cursor-pointer" style={{ padding: 14, background: "#1e1e1e", border: "none", borderRadius: 6, color: "#fff", fontSize: 13, fontWeight: 700 }}>
-                {tEn("bw_view_my_slips")}
-              </button>
-              <button
-                onClick={() => {
-                  setAnswers({});
-                  setView("home");
-                }}
-                className="flex-1 cursor-pointer"
-                style={{ padding: 14, background: "#00B83F", border: "none", borderRadius: 6, color: "#000", fontSize: 13, fontWeight: 800 }}
-              >
-                {tEn("bw_back_to_games_btn")}
-              </button>
-            </div>
-          </div>
         )}
 
         {view === "myslips" && (
@@ -551,7 +452,7 @@ function CopyRow({ label, value, copyKey, copied, onCopy, copyText, copiedText }
   );
 }
 
-/** One payment for all of this device's unpaid slips: PayShap, cash at the wedding, and PayFast once live. */
+/** One payment for all of this device's unpaid slips: PayShap and/or cash at the wedding. */
 function PayView({
   tEn,
   options,
@@ -559,11 +460,9 @@ function PayView({
   slips,
   gameTitle,
   claimed,
-  paying,
   copied,
   onCopy,
   onClaim,
-  onPayfast,
   onAnother,
   onMySlips,
 }: {
@@ -573,11 +472,9 @@ function PayView({
   slips: BwSlip[];
   gameTitle: (g: BwGame) => string;
   claimed: BwPayMethod | null;
-  paying: boolean;
   copied: string | null;
   onCopy: (text: string, key: string) => void;
   onClaim: (method: BwPayMethod) => void;
-  onPayfast: () => void;
   onAnother: () => void;
   onMySlips: () => void;
 }) {
@@ -618,7 +515,7 @@ function PayView({
   }
 
   const hasShap = !!options?.shapId;
-  const nothing = options && !hasShap && !options.cash && !options.payfast;
+  const nothing = options && !hasShap && !options.cash;
 
   return (
     <div style={box}>
@@ -655,15 +552,6 @@ function PayView({
           <CopyRow label={tEn("bw_reference")} value={payment.ref} copyKey="ref" copied={copied} onCopy={onCopy} copyText={tEn("bw_copy")} copiedText={tEn("bw_copied")} />
           <button onClick={() => onClaim("payshap")} className="w-full cursor-pointer" style={{ ...greenBtn, marginTop: 10 }}>
             {tEn("bw_ive_paid")}
-          </button>
-        </div>
-      )}
-
-      {options?.payfast && (
-        <div style={card}>
-          <div style={{ fontSize: 16, fontWeight: 800, marginBottom: 10 }}>{tEn("bw_pay_card_title")}</div>
-          <button onClick={onPayfast} disabled={paying} className="w-full cursor-pointer" style={{ ...(hasShap ? greyBtn : greenBtn), opacity: paying ? 0.5 : 1 }}>
-            {paying ? tEn("bw_redirecting") : `${tEn("bw_pay_card_btn")} · R${payment.amount}`}
           </button>
         </div>
       )}

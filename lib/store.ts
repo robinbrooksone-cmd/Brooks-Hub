@@ -2,7 +2,7 @@ import * as local from "./localStore";
 import * as remote from "./supabaseStore";
 import type { Family } from "./roster";
 import { BW_SLIP_PRICE } from "./types";
-import type { BwGame, BwGameState, BwPayMethod, BwPaymentSettings, BwQuestion, BwSlip, Payment, PayfastSettings, PhotoPosition, RsvpMember, SeatingLayout, Store, StoryItem, Task } from "./types";
+import type { BwGame, BwGameState, BwPayMethod, BwPaymentSettings, BwQuestion, BwSlip, Payment, PhotoPosition, RsvpMember, SeatingLayout, Store, StoryItem, Task } from "./types";
 import { toWhatsappNumber, type WhatsappContact } from "./whatsapp";
 
 function backend() {
@@ -253,7 +253,7 @@ export async function getBwSlips() {
 }
 
 // One payment can cover several slips: they share a short reference like
-// "BW7K2Q" that the guest uses on their PayShap / cash / PayFast payment.
+// "BW7K2Q" that the guest uses on their PayShap or cash payment.
 const REF_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O or 1/I lookalikes
 
 function newPayRef(taken: Set<string>): string {
@@ -301,23 +301,6 @@ export async function markBwPaymentPaid(ref: string, paid = true) {
     s.bwSlips.forEach((x) => {
       if (x.payRef === ref) x.paid = paid;
     });
-  });
-}
-
-/**
- * PayFast ITN: m_payment_id is a payment reference (or, for slips paid
- * before references existed, a single slip id). Only marks paid if PayFast
- * received at least the full amount for every slip under it.
- */
-export async function markBwPaidFromPayfast(paymentId: string, amountGross: number): Promise<boolean> {
-  return mutate((s) => {
-    const slips = s.bwSlips.filter((x) => x.payRef === paymentId || x.id === paymentId);
-    if (slips.length === 0 || amountGross + 0.001 < slips.length * BW_SLIP_PRICE) return false;
-    slips.forEach((x) => {
-      x.paid = true;
-      x.payMethod = "payfast";
-    });
-    return true;
   });
 }
 
@@ -442,18 +425,6 @@ export async function setCopyEntry(key: string, en: string, af: string) {
   });
 }
 
-// ---------- PayFast settings (BrooksWay payments) ----------
-
-export async function getPayfastSettings() {
-  const s = await readStore();
-  return s.payfast;
-}
-
-export async function setPayfastSettings(settings: PayfastSettings) {
-  return mutate((s) => {
-    s.payfast = settings;
-  });
-}
 
 // ---------- Guest notifications ----------
 

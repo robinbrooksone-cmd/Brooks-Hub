@@ -80,10 +80,6 @@ function migrate(s: Store): boolean {
     s.copy = {};
     changed = true;
   }
-  if (!s.payfast) {
-    s.payfast = { merchantId: "", merchantKey: "", passphrase: "", live: false };
-    changed = true;
-  }
   if ((s.rsvps || []).some((r) => !r.notAttending)) {
     s.rsvps = (s.rsvps || []).map((r) => ({ ...r, notAttending: r.notAttending || [] }));
     changed = true;
