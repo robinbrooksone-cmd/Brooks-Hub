@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import {
   claimBwPaymentAction,
   getBwPaymentOptionsAction,
+  getBwPreviewAction,
   getBwQuestionsAction,
   getBwStateAction,
   getMySlipsAction,
@@ -69,11 +70,14 @@ export default function GamesPage() {
   const [payment, setPayment] = useState<Payment | null>(null);
   const [claimed, setClaimed] = useState<BwPayMethod | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  // /games?preview=1 while logged in as admin: rounds open for the couple only, slips are marked TEST.
+  const [preview, setPreview] = useState(false);
 
   useEffect(() => {
     getBwStateAction().then(setBwState);
     getBwQuestionsAction().then(setBwQuestions);
     getBwPaymentOptionsAction().then(setPayOptions);
+    if (new URLSearchParams(window.location.search).get("preview") === "1") getBwPreviewAction().then(setPreview);
 
     // Handle the redirect back from PayFast (return_url / cancel_url).
     const params = new URLSearchParams(window.location.search);
@@ -178,7 +182,7 @@ export default function GamesPage() {
             brooks<span style={{ color: "#00B83F" }}>way</span>
           </div>
           {(() => {
-            const anyLaunched = !!(bwState?.ceremony?.launched || bwState?.reception?.launched);
+            const anyLaunched = preview || !!(bwState?.ceremony?.launched || bwState?.reception?.launched);
             return (
               <div
                 className="inline-flex items-center gap-1.5"
@@ -201,6 +205,12 @@ export default function GamesPage() {
         <div className="text-center" style={{ marginBottom: 22 }}>
           <div style={{ color: "#9a9a9a", fontSize: 13, fontWeight: 600, letterSpacing: "0.04em" }}>{tEn("bw_tagline")}</div>
         </div>
+        {preview && (
+          <div style={{ background: "#2a1e0a", border: "1px solid #e0c07a", borderRadius: 8, padding: "12px 14px", marginBottom: 16, color: "#e0c07a", fontSize: 13, lineHeight: 1.6 }}>
+            <strong>Preview: only you can see this.</strong> Guests still see &ldquo;Coming soon&rdquo; for any round you haven&apos;t launched. Slips you make in a
+            round that isn&apos;t launched are marked TEST. Delete them in the admin page when you&apos;re done.
+          </div>
+        )}
 
         {view === "home" && (
           <>
@@ -217,7 +227,7 @@ export default function GamesPage() {
                     {s?.revealed && (
                       <span style={{ fontSize: 11, fontWeight: 700, padding: "5px 10px", borderRadius: 20, background: "#00B83F", color: "#000" }}>{tEn("bw_revealed")}</span>
                     )}
-                    {!s?.revealed && !s?.launched && (
+                    {!s?.revealed && !s?.launched && !preview && (
                       <span style={{ fontSize: 11, fontWeight: 700, padding: "5px 10px", borderRadius: 20, background: "#2a1e0a", color: "#e0c07a" }}>{tEn("bw_coming_soon_badge")}</span>
                     )}
                   </div>
@@ -231,7 +241,7 @@ export default function GamesPage() {
                       <div style={{ fontSize: 10, color: "#8a8a8a", textTransform: "uppercase", letterSpacing: "0.04em", marginTop: 2 }}>{tEn("bw_bartab_stat")}</div>
                     </div>
                   </div>
-                  {s?.launched ? (
+                  {s?.launched || preview ? (
                     <div className="flex gap-2">
                       <button
                         onClick={() => {

@@ -73,8 +73,20 @@ export async function getBwQuestionsAction() {
   return store.getBwQuestions();
 }
 
+/** True for the logged-in couple — lets /games?preview=1 show rounds that aren't launched yet. */
+export async function getBwPreviewAction(): Promise<boolean> {
+  return auth.isAdmin();
+}
+
 export async function submitBwSlipAction(input: { game: BwGame; name: string; answers: Record<number, number> }) {
-  const slip = await store.submitBwSlip(input);
+  const state = await store.getBwState();
+  // A round that isn't launched only takes slips from the couple, and those are test slips.
+  let test = false;
+  if (!state[input.game].launched) {
+    if (!(await auth.isAdmin())) throw new Error("This round isn't open yet");
+    test = true;
+  }
+  const slip = await store.submitBwSlip(input, { test });
   revalidatePath("/admin");
   return slip;
 }
@@ -301,6 +313,13 @@ export async function markSlipPaidAction(id: string, paid: boolean) {
   await auth.requireAdmin();
   await store.markSlipPaid(id, paid);
   revalidatePath("/admin");
+}
+
+export async function deleteTestSlipsAction(): Promise<number> {
+  await auth.requireAdmin();
+  const removed = await store.deleteTestSlips();
+  revalidatePath("/admin");
+  return removed;
 }
 
 export async function markBwPaymentPaidAction(ref: string, paid: boolean) {

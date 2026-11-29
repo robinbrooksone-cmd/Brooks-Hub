@@ -113,6 +113,7 @@ export function BwPaymentsToCheck({ slips, onChange }: { slips: BwSlip[]; onChan
             <div style={{ fontSize: 14, color: "var(--c-ivory)" }}>
               <span style={{ color: "var(--c-gold)", fontWeight: 700, letterSpacing: "0.06em" }}>{g.ref}</span> · R{g.slips.length * BW_SLIP_PRICE} ·{" "}
               {[...new Set(g.slips.map((s) => s.name))].join(", ")}
+              {g.slips.some((s) => s.test) && <span style={{ color: "#e0c07a", fontSize: 11, fontWeight: 700 }}> · TEST</span>}
             </div>
             <div style={{ fontSize: 11, color: g.claimedAt ? "#e0c07a" : "var(--c-muted)" }}>
               {label(g)} · {g.slips.length} slip{g.slips.length === 1 ? "" : "s"} ({g.slips.map((s) => `#${s.ticket}`).join(", ")})

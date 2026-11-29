@@ -222,10 +222,11 @@ export async function saveSeatingLayout(layout: SeatingLayout) {
 
 // ---------- BrooksWay ----------
 
-export async function submitBwSlip(input: { game: BwGame; name: string; answers: Record<number, number> }) {
+export async function submitBwSlip(input: { game: BwGame; name: string; answers: Record<number, number> }, opts: { test?: boolean } = {}) {
   return mutate((s) => {
     const ticket = Math.floor(100000 + Math.random() * 900000).toString();
     const slip: BwSlip = { id: uid("slip"), ticket, game: input.game, name: input.name, answers: input.answers, paid: false, createdAt: Date.now() };
+    if (opts.test) slip.test = true;
     s.bwSlips.push(slip);
     return slip;
   });
@@ -235,6 +236,14 @@ export async function markSlipPaid(id: string, paid = true) {
   return mutate((s) => {
     const slip = s.bwSlips.find((x) => x.id === id);
     if (slip) slip.paid = paid;
+  });
+}
+
+export async function deleteTestSlips(): Promise<number> {
+  return mutate((s) => {
+    const before = s.bwSlips.length;
+    s.bwSlips = s.bwSlips.filter((x) => !x.test);
+    return before - s.bwSlips.length;
   });
 }
 

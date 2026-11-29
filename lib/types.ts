@@ -99,6 +99,8 @@ export type BwSlip = {
   payMethod?: BwPayMethod;
   /** When the guest tapped "I've paid" / "I'll pay cash" — still needs checking by the couple. */
   claimedAt?: number;
+  /** Made by the couple in preview mode before the round was launched — not a real entry. */
+  test?: boolean;
 };
 
 export const BW_SLIP_PRICE = 50;

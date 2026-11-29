@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   addBwQuestionAction,
+  deleteTestSlipsAction,
   getBwQuestionsAction,
   getBwSlipsAdminAction,
   getBwStateAction,
@@ -48,6 +49,7 @@ export function BrookswayTab() {
   }, []);
 
   const gameSlips = slips.filter((s) => s.game === game);
+  const testSlips = slips.filter((s) => s.test).length;
   const gState = state?.[game];
   const gQuestions = questions?.[game] || [];
 
@@ -83,6 +85,33 @@ export function BrookswayTab() {
       <BwPaymentSettingsPanel />
 
       <PayfastSettingsPanel />
+
+      <div style={panelStyle}>
+        <div className="font-display" style={{ fontSize: 20, color: "var(--c-ivory)", marginBottom: 6 }}>
+          Test before launching
+        </div>
+        <p style={{ fontSize: 12, color: "var(--c-muted)", margin: "0 0 12px" }}>
+          Opens BrooksWay as a guest sees it, but with every round open, only for you on this device. Guests still see &ldquo;Coming soon&rdquo;. Slips you make in
+          a round that isn&apos;t launched are marked <strong>TEST</strong>; you can tap Received on a test payment to try that too. On your phone, log in to this
+          admin page on the phone first.
+        </p>
+        <div className="flex gap-2 flex-wrap items-center">
+          <a href="/games?preview=1" target="_blank" rel="noopener noreferrer" style={{ ...btnGold, textDecoration: "none", display: "inline-block" }}>
+            Open preview
+          </a>
+          <button
+            style={btnGhost}
+            disabled={testSlips === 0}
+            onClick={async () => {
+              if (!confirm(`Delete ${testSlips} test slip${testSlips === 1 ? "" : "s"}? Real guest slips are not touched.`)) return;
+              await deleteTestSlipsAction();
+              refresh();
+            }}
+          >
+            Delete test slips ({testSlips})
+          </button>
+        </div>
+      </div>
 
       <div style={panelStyle}>
         <div className="flex justify-between items-center flex-wrap gap-3">
@@ -201,6 +230,7 @@ export function BrookswayTab() {
                   <div style={{ fontSize: 13, color: "var(--c-ivory)" }}>
                     {s.name} · <span style={{ color: "var(--c-gold)" }}>#{s.ticket}</span>
                     {s.payRef && <span style={{ color: "var(--c-muted)", fontSize: 11 }}> · ref {s.payRef}</span>}
+                    {s.test && <span style={{ color: "#e0c07a", fontSize: 11, fontWeight: 700 }}> · TEST</span>}
                   </div>
                   <div style={{ fontSize: 11, color: "var(--c-muted)" }}>
                     {correct} correct · {new Date(s.createdAt).toLocaleString()}
