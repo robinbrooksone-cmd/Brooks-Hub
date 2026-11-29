@@ -186,7 +186,7 @@ export default function GamesPage() {
                       <div style={{ fontSize: 10, color: "#8a8a8a", textTransform: "uppercase", letterSpacing: "0.04em", marginTop: 2 }}>{tEn("bw_predictions_stat")}</div>
                     </div>
                     <div style={{ flex: 1, background: "#0a0a0a", borderRadius: 6, padding: "11px 8px", textAlign: "center" }}>
-                      <div style={{ fontSize: 17, fontWeight: 800, color: "#00E04A" }}>R{s?.prize ?? 1000}</div>
+                      <div style={{ fontSize: 17, fontWeight: 800, color: "#00E04A" }}>R{s?.prize ?? 500}</div>
                       <div style={{ fontSize: 10, color: "#8a8a8a", textTransform: "uppercase", letterSpacing: "0.04em", marginTop: 2 }}>{tEn("bw_bartab_stat")}</div>
                     </div>
                   </div>
@@ -276,7 +276,7 @@ export default function GamesPage() {
                 </div>
                 <div style={{ textAlign: "right" }}>
                   <div style={{ fontSize: 11, color: "#8a8a8a", fontWeight: 600, textTransform: "uppercase" }}>{tEn("bw_winner_takes")}</div>
-                  <div style={{ fontSize: 26, fontWeight: 800, color: "#00E04A" }}>R{bwState?.[game]?.prize ?? 1000}</div>
+                  <div style={{ fontSize: 26, fontWeight: 800, color: "#00E04A" }}>R{bwState?.[game]?.prize ?? 500}</div>
                 </div>
               </div>
               <button

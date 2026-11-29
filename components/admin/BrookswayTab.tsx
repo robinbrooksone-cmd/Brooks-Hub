@@ -138,7 +138,7 @@ export function BrookswayTab() {
             <span style={{ color: "var(--c-muted)" }}>R</span>
             <input
               type="number"
-              defaultValue={gState?.prize ?? 1000}
+              defaultValue={gState?.prize ?? 500}
               key={game + (gState?.prize ?? 0)}
               onBlur={async (e) => {
                 await setBwPrizeAction(game, Number(e.target.value));

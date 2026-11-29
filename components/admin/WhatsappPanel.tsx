@@ -6,13 +6,13 @@ import type { WhatsappContact } from "@/lib/whatsapp";
 import { btnGhost, btnGold, inputStyle, panelStyle } from "./AdminDashboard";
 
 const DEFAULT_MESSAGE = `🎉 BrooksWay is oop! 🎉
-Voorspel wat by Robin & Annami se troue gaan gebeur en wen die kroegrekening! 🍻 R50 per strokie, bou soveel as wat jy wil.
+Voorspel wat by Robin & Annami se troue gaan gebeur en wen 'n R500-kroegrekening! 🍻 R50 per strokie, bou soveel as wat jy wil.
 
 👉 Speel hier: {link}
 
 Betaal maklik met PayShap, met jou naam as verwysing.`;
 
-const DRAFT_KEY = "bw-whatsapp-message-v3"; // bumped when the default message changes
+const DRAFT_KEY = "bw-whatsapp-message-v4"; // bumped when the default message changes
 
 function readDraft(): string {
   try {

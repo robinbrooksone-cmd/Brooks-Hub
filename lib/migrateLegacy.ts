@@ -102,3 +102,13 @@ export function upgradeBwQuestions(
   s.bwQuestionsVersion = latestVersion;
   return true;
 }
+
+/** One-time change of the bar tab prize from the old R1000 default to R500; a prize set to anything else is kept. */
+export function upgradeBwPrize(s: Store): boolean {
+  if (s.bwPrizeR500) return false;
+  for (const game of ["ceremony", "reception"] as const) {
+    if (s.bwState[game].prize === 1000) s.bwState[game].prize = 500;
+  }
+  s.bwPrizeR500 = true;
+  return true;
+}

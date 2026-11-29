@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { buildFamiliesFromRoster } from "./roster";
 import { BW_QUESTIONS, BW_QUESTIONS_VERSION, STORY } from "./content";
 import { emptyStore, type Store } from "./types";
-import { migrateAnswerMap, migrateBwQuestions, migrateSeatingLayout, migrateStoryItems, upgradeBwQuestions } from "./migrateLegacy";
+import { migrateAnswerMap, migrateBwQuestions, migrateSeatingLayout, migrateStoryItems, upgradeBwPrize, upgradeBwQuestions } from "./migrateLegacy";
 
 // Supabase-backed persistence. The whole site's state lives as a single JSON
 // blob in the `site_state` table (see supabase/schema.sql) — simple, and
@@ -28,6 +28,7 @@ function migrate(s: Store): void {
   if (s.bwState.ceremony.launched === undefined) s.bwState.ceremony.launched = false;
   if (s.bwState.reception.launched === undefined) s.bwState.reception.launched = false;
   upgradeBwQuestions(s, BW_QUESTIONS, BW_QUESTIONS_VERSION);
+  upgradeBwPrize(s);
   s.bwState.ceremony.results = migrateAnswerMap(s.bwState.ceremony.results, s.bwQuestions.ceremony);
   s.bwState.reception.results = migrateAnswerMap(s.bwState.reception.results, s.bwQuestions.reception);
   s.bwSlips = (s.bwSlips || []).map((slip) => ({ ...slip, answers: migrateAnswerMap(slip.answers, s.bwQuestions[slip.game]) }));
@@ -46,7 +47,7 @@ export async function readStore(): Promise<Store> {
   const { data, error } = await sb.from("site_state").select("data").eq("id", "main").maybeSingle();
   if (error) throw error;
   if (!data) {
-    const initial = { ...emptyStore(buildFamiliesFromRoster(), STORY, BW_QUESTIONS), bwQuestionsVersion: BW_QUESTIONS_VERSION };
+    const initial = { ...emptyStore(buildFamiliesFromRoster(), STORY, BW_QUESTIONS), bwQuestionsVersion: BW_QUESTIONS_VERSION, bwPrizeR500: true };
     const { error: insertErr } = await sb.from("site_state").insert({ id: "main", data: initial });
     if (insertErr) {
       // Another concurrent request already created the row (first-ever
