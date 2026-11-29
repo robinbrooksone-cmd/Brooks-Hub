@@ -2,6 +2,7 @@ import * as local from "./localStore";
 import * as remote from "./supabaseStore";
 import type { Family } from "./roster";
 import type { BwGame, BwGameState, BwQuestion, BwSlip, Payment, PayfastSettings, PhotoPosition, RsvpMember, SeatingLayout, Store, StoryItem, Task } from "./types";
+import { toWhatsappNumber, type WhatsappContact } from "./whatsapp";
 
 function backend() {
   return remote.hasSupabase() ? remote : local;
@@ -381,6 +382,46 @@ export async function markEmailsNotified(emails: string[]) {
     const set = new Set(s.notifiedEmails);
     emails.forEach((e) => set.add(e));
     s.notifiedEmails = [...set];
+  });
+}
+
+/** One row per attending household with a phone number, deduplicated by number. */
+export async function getWhatsappContacts(): Promise<WhatsappContact[]> {
+  const s = await readStore();
+  const sent = new Set(s.whatsappSent);
+  const byKey = new Map<string, WhatsappContact>();
+  const contacts: WhatsappContact[] = [];
+  for (const r of [...s.rsvps].sort((a, b) => a.family.localeCompare(b.family))) {
+    if (r.members.length === 0 || !r.phone || r.phone === "—") continue;
+    const number = toWhatsappNumber(r.phone);
+    const key = number || r.phone;
+    const existing = byKey.get(key);
+    if (existing) {
+      // Same phone on two RSVPs: one message, both households named.
+      existing.family += ` & ${r.family}`;
+      existing.attending.push(...r.members.map((m) => m.name));
+      continue;
+    }
+    const contact: WhatsappContact = {
+      number,
+      phone: r.phone,
+      family: r.family,
+      firstName: (r.members[0]?.name || r.family).trim().split(/\s+/)[0],
+      attending: r.members.map((m) => m.name),
+      sent: !!number && sent.has(number),
+    };
+    byKey.set(key, contact);
+    contacts.push(contact);
+  }
+  return contacts;
+}
+
+export async function setWhatsappSent(number: string, sent: boolean) {
+  return mutate((s) => {
+    const set = new Set(s.whatsappSent);
+    if (sent) set.add(number);
+    else set.delete(number);
+    s.whatsappSent = [...set];
   });
 }
 

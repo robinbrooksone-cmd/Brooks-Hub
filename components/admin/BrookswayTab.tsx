@@ -21,6 +21,7 @@ import {
 } from "@/app/actions";
 import type { BwGame, BwGameState, BwQuestion, BwSlip, PayfastSettings } from "@/lib/types";
 import { btnGhost, btnGold, inputStyle, panelStyle } from "./AdminDashboard";
+import { WhatsappPanel } from "./WhatsappPanel";
 
 type BwState = { ceremony: BwGameState; reception: BwGameState };
 type BwQuestions = { ceremony: BwQuestion[]; reception: BwQuestion[] };
@@ -145,6 +146,8 @@ export function BrookswayTab() {
         </p>
         {notifyMsg && <p style={{ fontSize: 12, color: "#8fe3ad", marginTop: 8 }}>{notifyMsg}</p>}
       </div>
+
+      <WhatsappPanel />
 
       <QuestionBank game={game} questions={gQuestions} onChange={refresh} />
 

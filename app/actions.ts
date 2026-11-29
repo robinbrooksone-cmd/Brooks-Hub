@@ -358,6 +358,16 @@ export async function getUnnotifiedCountAction(): Promise<number> {
   return emails.length;
 }
 
+export async function getWhatsappContactsAction() {
+  await auth.requireAdmin();
+  return store.getWhatsappContacts();
+}
+
+export async function setWhatsappSentAction(number: string, sent: boolean) {
+  await auth.requireAdmin();
+  await store.setWhatsappSent(number, sent);
+}
+
 // ---------- Admin: Story timeline ----------
 
 export async function updateStoryItemAction(index: number, item: StoryItem) {

@@ -68,6 +68,10 @@ function migrate(s: Store): boolean {
     s.notifiedEmails = [];
     changed = true;
   }
+  if (!s.whatsappSent) {
+    s.whatsappSent = [];
+    changed = true;
+  }
   if (!s.copy) {
     s.copy = {};
     changed = true;

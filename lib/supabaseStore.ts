@@ -34,6 +34,7 @@ function migrate(s: Store): void {
   if (!s.photos) s.photos = {};
   if (!s.photoPositions) s.photoPositions = {};
   if (!s.notifiedEmails) s.notifiedEmails = [];
+  if (!s.whatsappSent) s.whatsappSent = [];
   if (!s.copy) s.copy = {};
   if (!s.payfast) s.payfast = { merchantId: "", merchantKey: "", passphrase: "", live: false };
   s.rsvps = (s.rsvps || []).map((r) => ({ ...r, notAttending: r.notAttending || [] }));

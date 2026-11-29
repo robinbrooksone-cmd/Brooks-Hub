@@ -127,6 +127,7 @@ export type Store = {
   photos: Record<string, string>; // named slot -> override image URL
   photoPositions: Record<string, PhotoPosition>; // named slot -> crop focal point
   notifiedEmails: string[]; // guests already sent the "BrooksWay is open" email
+  whatsappSent: string[]; // WhatsApp numbers already messaged from the admin list
   copy: Record<string, { en: string; af: string }>; // dict key -> override text, sparse
   payfast: PayfastSettings;
 };
@@ -152,6 +153,7 @@ export const emptyStore = (
   photos: {},
   photoPositions: {},
   notifiedEmails: [],
+  whatsappSent: [],
   copy: {},
   payfast: { merchantId: "", merchantKey: "", passphrase: "", live: false },
 });
