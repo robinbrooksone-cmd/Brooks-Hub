@@ -72,6 +72,10 @@ function migrate(s: Store): boolean {
     s.whatsappSent = [];
     changed = true;
   }
+  if (!s.bwPayment) {
+    s.bwPayment = { shapId: "", shapName: "", cash: true };
+    changed = true;
+  }
   if (!s.copy) {
     s.copy = {};
     changed = true;

@@ -93,7 +93,20 @@ export type BwSlip = {
   answers: Record<number, number>; // question index -> chosen option index
   paid: boolean;
   createdAt: number;
+  /** Shared payment reference when a guest pays for several slips at once. */
+  payRef?: string;
+  /** How the guest said they paid (PayShap / cash) or how they're paying (PayFast). */
+  payMethod?: BwPayMethod;
+  /** When the guest tapped "I've paid" / "I'll pay cash" — still needs checking by the couple. */
+  claimedAt?: number;
 };
+
+export const BW_SLIP_PRICE = 50;
+
+export type BwPayMethod = "payshap" | "cash" | "payfast";
+
+/** How guests pay for slips: PayShap to the couple's ShapID, and/or cash at the wedding. */
+export type BwPaymentSettings = { shapId: string; shapName: string; cash: boolean };
 
 export type BwGameState = {
   revealed: boolean;
@@ -130,6 +143,7 @@ export type Store = {
   whatsappSent: string[]; // WhatsApp numbers already messaged from the admin list
   copy: Record<string, { en: string; af: string }>; // dict key -> override text, sparse
   payfast: PayfastSettings;
+  bwPayment: BwPaymentSettings;
 };
 
 export const emptyStore = (
@@ -156,4 +170,5 @@ export const emptyStore = (
   whatsappSent: [],
   copy: {},
   payfast: { merchantId: "", merchantKey: "", passphrase: "", live: false },
+  bwPayment: { shapId: "", shapName: "", cash: true },
 });

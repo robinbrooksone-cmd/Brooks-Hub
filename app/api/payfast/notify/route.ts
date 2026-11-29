@@ -30,11 +30,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "could not confirm with PayFast" }, { status: 400 });
   }
 
-  // 3. Only mark paid on a completed payment, for the expected amount.
+  // 3. Only mark paid on a completed payment covering every slip under its reference.
   const mPaymentId = body.m_payment_id;
   const amountGross = parseFloat(body.amount_gross || "0");
-  if (body.payment_status === "COMPLETE" && mPaymentId && amountGross >= 50) {
-    await store.markSlipPaid(mPaymentId, true);
+  if (body.payment_status === "COMPLETE" && mPaymentId) {
+    await store.markBwPaidFromPayfast(mPaymentId, amountGross);
   }
 
   return new NextResponse("OK", { status: 200 });

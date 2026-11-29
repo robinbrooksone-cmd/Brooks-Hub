@@ -1,11 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getBwQuestionsAction, getBwStateAction, getMySlipsAction, getPayfastStatusAction, startPayfastCheckoutAction, submitBwSlipAction } from "@/app/actions";
+import {
+  claimBwPaymentAction,
+  getBwPaymentOptionsAction,
+  getBwQuestionsAction,
+  getBwStateAction,
+  getMySlipsAction,
+  prepareBwPaymentAction,
+  startPayfastCheckoutAction,
+  submitBwSlipAction,
+} from "@/app/actions";
 import { useLang } from "@/components/LangProvider";
-import type { BwGame, BwGameState, BwQuestion, BwSlip } from "@/lib/types";
+import type { DictKey } from "@/lib/dict";
+import type { BwGame, BwGameState, BwPayMethod, BwQuestion, BwSlip } from "@/lib/types";
 
-type View = "home" | "play" | "confirm" | "myslips" | "slipdetail" | "winners";
+type View = "home" | "play" | "pay" | "confirm" | "myslips" | "slipdetail" | "winners";
+type PayOptions = { shapId: string; shapName: string; cash: boolean; payfast: boolean; price: number };
+type Payment = { ref: string; amount: number; tickets: string[] };
 type BwState = { ceremony: BwGameState; reception: BwGameState };
 type BwQuestions = { ceremony: BwQuestion[]; reception: BwQuestion[] };
 
@@ -48,32 +60,35 @@ export default function GamesPage() {
   const [bwQuestions, setBwQuestions] = useState<BwQuestions | null>(null);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [name, setName] = useState("");
-  const [returnSlip, setReturnSlip] = useState<BwSlip | null>(null);
+  const [returnTickets, setReturnTickets] = useState<string[]>([]);
   const [returnStatus, setReturnStatus] = useState<"cancelled" | "pending" | "paid" | null>(null);
   const [paying, setPaying] = useState(false);
   const [mySlips, setMySlips] = useState<BwSlip[]>([]);
   const [detailSlip, setDetailSlip] = useState<BwSlip | null>(null);
-  const [payfastLive, setPayfastLive] = useState(false);
+  const [payOptions, setPayOptions] = useState<PayOptions | null>(null);
+  const [payment, setPayment] = useState<Payment | null>(null);
+  const [claimed, setClaimed] = useState<BwPayMethod | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
 
   useEffect(() => {
     getBwStateAction().then(setBwState);
     getBwQuestionsAction().then(setBwQuestions);
-    getPayfastStatusAction().then((s) => setPayfastLive(s.isLive));
+    getBwPaymentOptionsAction().then(setPayOptions);
 
     // Handle the redirect back from PayFast (return_url / cancel_url).
     const params = new URLSearchParams(window.location.search);
-    const paidId = params.get("paid");
+    // paid / cancelled carry the payment reference (older links: a single slip id).
+    const paidRef = params.get("paid");
     const cancelledId = params.get("cancelled");
-    if (paidId) {
-      addMySlipId(paidId);
+    if (paidRef) {
       setReturnStatus("pending");
       setView("confirm");
       let attempts = 0;
       const poll = async () => {
-        const [slip] = await getMySlipsAction([paidId]);
-        if (slip) {
-          setReturnSlip(slip);
-          if (slip.paid) {
+        const slips = (await getMySlipsAction(readMySlipIds())).filter((x) => x.payRef === paidRef || x.id === paidRef);
+        if (slips.length > 0) {
+          setReturnTickets(slips.map((x) => x.ticket));
+          if (slips.every((x) => x.paid)) {
             setReturnStatus("paid");
             return;
           }
@@ -97,13 +112,47 @@ export default function GamesPage() {
     setMySlips(slips.sort((a, b) => b.createdAt - a.createdAt));
   };
 
-  async function startPay() {
+  async function saveSlip() {
     setPaying(true);
     const slip = await submitBwSlipAction({ game, name: name || "Guest", answers });
     addMySlipId(slip.id);
-    const checkout = await startPayfastCheckoutAction(slip.id);
+    await openPay();
+    setPaying(false);
+  }
+
+  /** Gather every unpaid slip on this device under one payment reference. */
+  async function openPay() {
+    const ids = readMySlipIds();
+    const prepared = await prepareBwPaymentAction(ids);
+    const slips = await getMySlipsAction(ids); // after prepare, so the new reference is on them
+    setMySlips(slips.sort((a, b) => b.createdAt - a.createdAt));
+    setPayment(prepared);
+    setClaimed(null);
+    setView("pay");
+  }
+
+  async function claim(method: BwPayMethod) {
+    if (!payment) return;
+    await claimBwPaymentAction(payment.ref, method);
+    setClaimed(method);
+  }
+
+  async function payWithPayfast() {
+    if (!payment) return;
+    setPaying(true);
+    const checkout = await startPayfastCheckoutAction(payment.ref);
     redirectToPayfast(checkout.processUrl, checkout.fields);
     // Browser navigates away here; paying stays true until the page unloads.
+  }
+
+  async function copy(text: string, key: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(key);
+      setTimeout(() => setCopied((c) => (c === key ? null : c)), 2000);
+    } catch {
+      // Clipboard blocked (old browser / insecure context): the text is still on screen to type.
+    }
   }
 
   function openMySlips() {
@@ -272,19 +321,39 @@ export default function GamesPage() {
                 </div>
               </div>
               <button
-                onClick={startPay}
+                onClick={saveSlip}
                 disabled={answered < questions.length || paying}
                 className="w-full cursor-pointer"
                 style={{ padding: 16, background: "#00B83F", border: "none", borderRadius: 6, color: "#000", fontSize: 15, fontWeight: 800, opacity: answered < questions.length || paying ? 0.5 : 1 }}
               >
-                {paying ? tEn("bw_redirecting") : tEn("bw_pay_btn")}
+                {paying ? tEn("bw_saving") : tEn("bw_save_slip")}
               </button>
               <button onClick={() => setView("home")} className="w-full cursor-pointer" style={{ marginTop: 10, padding: 11, background: "transparent", border: "none", color: "#8a8a8a", fontSize: 12, fontWeight: 600 }}>
                 {tEn("bw_back_to_games")}
               </button>
-              {!payfastLive && <div className="text-center" style={{ marginTop: 10, fontSize: 11, color: "#c99b3f" }}>{tEn("bw_test_mode")}</div>}
             </div>
           </div>
+        )}
+
+        {view === "pay" && (
+          <PayView
+            tEn={tEn}
+            options={payOptions}
+            payment={payment}
+            slips={mySlips.filter((x) => payment && x.payRef === payment.ref)}
+            gameTitle={(g) => gameMeta[g].title}
+            claimed={claimed}
+            paying={paying}
+            copied={copied}
+            onCopy={copy}
+            onClaim={claim}
+            onPayfast={payWithPayfast}
+            onAnother={() => {
+              setAnswers({});
+              setView("home");
+            }}
+            onMySlips={openMySlips}
+          />
         )}
 
         {view === "confirm" && (
@@ -303,13 +372,13 @@ export default function GamesPage() {
                 <p style={{ color: "#8a8a8a", fontSize: 13, margin: "0 0 24px" }}>{tEn("bw_confirming_sub")}</p>
               </>
             )}
-            {returnStatus === "paid" && returnSlip && (
+            {returnStatus === "paid" && returnTickets.length > 0 && (
               <>
                 <div style={{ width: 66, height: 66, margin: "0 auto 18px", borderRadius: "50%", background: "#00B83F", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 34, color: "#000", fontWeight: 800 }}>✓</div>
                 <h3 style={{ fontSize: 26, margin: "0 0 8px", fontWeight: 800 }}>{tEn("bw_confirmed_title")}</h3>
                 <p style={{ color: "#bdbdbd", fontSize: 15, lineHeight: 1.7, margin: "0 0 8px" }}>{tEn("bw_confirmed_sub")}</p>
                 <div style={{ display: "inline-block", fontFamily: "Arial,Helvetica,sans-serif", fontSize: 13, fontWeight: 700, color: "#00E04A", letterSpacing: "0.1em", background: "#0a0a0a", padding: "6px 14px", borderRadius: 5, marginBottom: 24 }}>
-                  SLIP #{returnSlip.ticket}
+                  SLIP #{returnTickets.join(" · #")}
                 </div>
               </>
             )}
@@ -338,6 +407,11 @@ export default function GamesPage() {
               <span style={{ fontSize: 12, color: "#8a8a8a" }}>{mySlips.length}</span>
             </div>
             <p style={{ fontSize: 12, color: "#8a8a8a", margin: "0 0 18px" }}>{tEn("bw_myslips_intro")}</p>
+            {mySlips.some((x) => !x.paid && !x.claimedAt) && (
+              <button onClick={openPay} className="w-full cursor-pointer" style={{ marginBottom: 14, padding: 14, background: "#00B83F", border: "none", borderRadius: 6, color: "#000", fontSize: 14, fontWeight: 800 }}>
+                {tEn("bw_pay_now")}
+              </button>
+            )}
             {mySlips.map((s) => {
               const results = bwState?.[s.game]?.results || {};
               let correct = 0,
@@ -367,7 +441,13 @@ export default function GamesPage() {
                       </div>
                     </div>
                     <span style={{ fontSize: 11, fontWeight: 700, padding: "5px 10px", borderRadius: 20, background: s.paid ? "#0a2a14" : "#2a1e0a", color: s.paid ? "#00E04A" : "#e0c07a" }}>
-                      {s.paid ? tEn("bw_paid") : tEn("bw_awaiting_payment")}
+                      {s.paid
+                        ? tEn("bw_paid")
+                        : s.claimedAt
+                          ? s.payMethod === "cash"
+                            ? tEn("bw_cash_due")
+                            : tEn("bw_checking_payment")
+                          : tEn("bw_awaiting_payment")}
                     </span>
                   </div>
                   <div className="flex gap-3.5" style={{ marginTop: 12, fontSize: 13, fontWeight: 600 }}>
@@ -440,5 +520,159 @@ export default function GamesPage() {
         <div className="text-center" style={{ marginTop: 20, fontSize: 11, color: "#6a6a6a", letterSpacing: "0.06em" }}>{tEn("bw_footer")}</div>
       </div>
     </section>
+  );
+}
+
+const card: React.CSSProperties = { background: "#0a0a0a", border: "1px solid #222", borderRadius: 8, padding: 16, marginBottom: 12 };
+const greenBtn: React.CSSProperties = { padding: 14, background: "#00B83F", border: "none", borderRadius: 6, color: "#000", fontSize: 14, fontWeight: 800 };
+const greyBtn: React.CSSProperties = { padding: 13, background: "#1e1e1e", border: "none", borderRadius: 6, color: "#fff", fontSize: 13, fontWeight: 700 };
+
+function CopyRow({ label, value, copyKey, copied, onCopy, copyText, copiedText }: { label: string; value: string; copyKey: string; copied: string | null; onCopy: (text: string, key: string) => void; copyText: string; copiedText: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3" style={{ padding: "10px 0", borderTop: "1px solid #1f1f1f" }}>
+      <div style={{ minWidth: 0 }}>
+        <div style={{ fontSize: 11, color: "#8a8a8a", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.04em" }}>{label}</div>
+        <div style={{ fontSize: 18, fontWeight: 800, color: "#fff", wordBreak: "break-all" }}>{value}</div>
+      </div>
+      <button onClick={() => onCopy(value, copyKey)} className="cursor-pointer" style={{ ...greyBtn, padding: "9px 14px", flexShrink: 0, color: copied === copyKey ? "#00E04A" : "#fff" }}>
+        {copied === copyKey ? copiedText : copyText}
+      </button>
+    </div>
+  );
+}
+
+/** One payment for all of this device's unpaid slips: PayShap, cash at the wedding, and PayFast once live. */
+function PayView({
+  tEn,
+  options,
+  payment,
+  slips,
+  gameTitle,
+  claimed,
+  paying,
+  copied,
+  onCopy,
+  onClaim,
+  onPayfast,
+  onAnother,
+  onMySlips,
+}: {
+  tEn: (key: DictKey) => string;
+  options: PayOptions | null;
+  payment: Payment | null;
+  slips: BwSlip[];
+  gameTitle: (g: BwGame) => string;
+  claimed: BwPayMethod | null;
+  paying: boolean;
+  copied: string | null;
+  onCopy: (text: string, key: string) => void;
+  onClaim: (method: BwPayMethod) => void;
+  onPayfast: () => void;
+  onAnother: () => void;
+  onMySlips: () => void;
+}) {
+  const box: React.CSSProperties = { background: "#121212", border: "1px solid #262626", borderRadius: 8, padding: 22, color: "#fff" };
+
+  if (claimed) {
+    return (
+      <div style={{ ...box, textAlign: "center", padding: "30px 26px" }}>
+        <div style={{ width: 66, height: 66, margin: "0 auto 18px", borderRadius: "50%", background: "#00B83F", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 34, color: "#000", fontWeight: 800 }}>✓</div>
+        <h3 style={{ fontSize: 24, margin: "0 0 8px", fontWeight: 800 }}>{tEn("bw_claimed_title")}</h3>
+        <p style={{ color: "#bdbdbd", fontSize: 14, lineHeight: 1.7, margin: "0 0 14px" }}>{tEn(claimed === "cash" ? "bw_claimed_cash" : "bw_claimed_payshap")}</p>
+        {payment && (
+          <div style={{ display: "inline-block", fontSize: 13, fontWeight: 700, color: "#00E04A", letterSpacing: "0.1em", background: "#0a0a0a", padding: "6px 14px", borderRadius: 5, marginBottom: 22 }}>
+            {tEn("bw_reference")}: {payment.ref}
+          </div>
+        )}
+        <div className="flex gap-2">
+          <button onClick={onMySlips} className="flex-1 cursor-pointer" style={greyBtn}>
+            {tEn("bw_view_my_slips")}
+          </button>
+          <button onClick={onAnother} className="flex-1 cursor-pointer" style={greenBtn}>
+            {tEn("bw_back_to_games_btn")}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!payment) {
+    return (
+      <div style={{ ...box, textAlign: "center" }}>
+        <p style={{ color: "#bdbdbd", fontSize: 14, margin: "0 0 18px" }}>{tEn("bw_no_slips")}</p>
+        <button onClick={onMySlips} className="w-full cursor-pointer" style={greyBtn}>
+          {tEn("bw_view_my_slips")}
+        </button>
+      </div>
+    );
+  }
+
+  const hasShap = !!options?.shapId;
+  const nothing = options && !hasShap && !options.cash && !options.payfast;
+
+  return (
+    <div style={box}>
+      <h3 style={{ fontSize: 22, margin: "0 0 4px", fontWeight: 800 }}>{tEn("bw_pay_title")}</h3>
+      <p style={{ fontSize: 12, color: "#8a8a8a", margin: "0 0 14px", lineHeight: 1.6 }}>{tEn("bw_pay_sub")}</p>
+
+      <div style={card}>
+        {slips.map((x) => (
+          <div key={x.id} className="flex justify-between" style={{ fontSize: 13, padding: "4px 0" }}>
+            <span>
+              <span style={{ color: "#00E04A", fontWeight: 700 }}>#{x.ticket}</span> <span style={{ color: "#8a8a8a" }}>· {gameTitle(x.game)}</span>
+            </span>
+            <span style={{ color: "#bdbdbd" }}>R{options?.price ?? 50}</span>
+          </div>
+        ))}
+        <div className="flex justify-between items-end" style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid #1f1f1f" }}>
+          <div>
+            <div style={{ fontSize: 11, color: "#8a8a8a", fontWeight: 600, textTransform: "uppercase" }}>{tEn("bw_reference")}</div>
+            <div style={{ fontSize: 20, fontWeight: 800, color: "#00E04A", letterSpacing: "0.08em" }}>{payment.ref}</div>
+          </div>
+          <div style={{ textAlign: "right" }}>
+            <div style={{ fontSize: 11, color: "#8a8a8a", fontWeight: 600, textTransform: "uppercase" }}>{tEn("bw_total")}</div>
+            <div style={{ fontSize: 26, fontWeight: 800 }}>R{payment.amount}</div>
+          </div>
+        </div>
+      </div>
+
+      {hasShap && (
+        <div style={card}>
+          <div style={{ fontSize: 16, fontWeight: 800, marginBottom: 4 }}>{tEn("bw_pay_payshap_title")}</div>
+          <p style={{ fontSize: 13, color: "#bdbdbd", margin: "0 0 6px", lineHeight: 1.6 }}>{tEn("bw_pay_payshap_steps")}</p>
+          <CopyRow label={`${tEn("bw_pay_to")}${options!.shapName ? ` · ${options!.shapName}` : ""}`} value={options!.shapId} copyKey="to" copied={copied} onCopy={onCopy} copyText={tEn("bw_copy")} copiedText={tEn("bw_copied")} />
+          <CopyRow label={tEn("bw_amount")} value={`${payment.amount}`} copyKey="amount" copied={copied} onCopy={onCopy} copyText={tEn("bw_copy")} copiedText={tEn("bw_copied")} />
+          <CopyRow label={tEn("bw_reference")} value={payment.ref} copyKey="ref" copied={copied} onCopy={onCopy} copyText={tEn("bw_copy")} copiedText={tEn("bw_copied")} />
+          <button onClick={() => onClaim("payshap")} className="w-full cursor-pointer" style={{ ...greenBtn, marginTop: 10 }}>
+            {tEn("bw_ive_paid")}
+          </button>
+        </div>
+      )}
+
+      {options?.payfast && (
+        <div style={card}>
+          <div style={{ fontSize: 16, fontWeight: 800, marginBottom: 10 }}>{tEn("bw_pay_card_title")}</div>
+          <button onClick={onPayfast} disabled={paying} className="w-full cursor-pointer" style={{ ...(hasShap ? greyBtn : greenBtn), opacity: paying ? 0.5 : 1 }}>
+            {paying ? tEn("bw_redirecting") : `${tEn("bw_pay_card_btn")} · R${payment.amount}`}
+          </button>
+        </div>
+      )}
+
+      {options?.cash && (
+        <div style={card}>
+          <div style={{ fontSize: 16, fontWeight: 800, marginBottom: 4 }}>{tEn("bw_pay_cash_title")}</div>
+          <p style={{ fontSize: 13, color: "#bdbdbd", margin: "0 0 12px", lineHeight: 1.6 }}>{tEn("bw_pay_cash_sub")}</p>
+          <button onClick={() => onClaim("cash")} className="w-full cursor-pointer" style={greyBtn}>
+            {tEn("bw_ill_pay_cash")}
+          </button>
+        </div>
+      )}
+
+      {nothing && <p style={{ fontSize: 13, color: "#e0c07a", lineHeight: 1.6 }}>{tEn("bw_no_pay_options")}</p>}
+
+      <button onClick={onAnother} className="w-full cursor-pointer" style={{ ...greyBtn, marginTop: 4 }}>
+        {tEn("bw_another_slip")}
+      </button>
+    </div>
   );
 }

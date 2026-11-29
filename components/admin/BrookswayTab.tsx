@@ -22,6 +22,7 @@ import {
 import type { BwGame, BwGameState, BwQuestion, BwSlip, PayfastSettings } from "@/lib/types";
 import { btnGhost, btnGold, inputStyle, panelStyle } from "./AdminDashboard";
 import { WhatsappPanel } from "./WhatsappPanel";
+import { BwPaymentSettingsPanel, BwPaymentsToCheck } from "./BwPaymentsPanel";
 
 type BwState = { ceremony: BwGameState; reception: BwGameState };
 type BwQuestions = { ceremony: BwQuestion[]; reception: BwQuestion[] };
@@ -76,6 +77,10 @@ export function BrookswayTab() {
           </button>
         ))}
       </div>
+
+      <BwPaymentsToCheck slips={slips} onChange={refresh} />
+
+      <BwPaymentSettingsPanel />
 
       <PayfastSettingsPanel />
 
@@ -195,6 +200,7 @@ export function BrookswayTab() {
                 <div>
                   <div style={{ fontSize: 13, color: "var(--c-ivory)" }}>
                     {s.name} · <span style={{ color: "var(--c-gold)" }}>#{s.ticket}</span>
+                    {s.payRef && <span style={{ color: "var(--c-muted)", fontSize: 11 }}> · ref {s.payRef}</span>}
                   </div>
                   <div style={{ fontSize: 11, color: "var(--c-muted)" }}>
                     {correct} correct · {new Date(s.createdAt).toLocaleString()}

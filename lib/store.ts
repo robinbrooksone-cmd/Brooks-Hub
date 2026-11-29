@@ -1,7 +1,8 @@
 import * as local from "./localStore";
 import * as remote from "./supabaseStore";
 import type { Family } from "./roster";
-import type { BwGame, BwGameState, BwQuestion, BwSlip, Payment, PayfastSettings, PhotoPosition, RsvpMember, SeatingLayout, Store, StoryItem, Task } from "./types";
+import { BW_SLIP_PRICE } from "./types";
+import type { BwGame, BwGameState, BwPayMethod, BwPaymentSettings, BwQuestion, BwSlip, Payment, PayfastSettings, PhotoPosition, RsvpMember, SeatingLayout, Store, StoryItem, Task } from "./types";
 import { toWhatsappNumber, type WhatsappContact } from "./whatsapp";
 
 function backend() {
@@ -240,6 +241,86 @@ export async function markSlipPaid(id: string, paid = true) {
 export async function getBwSlips() {
   const s = await readStore();
   return s.bwSlips;
+}
+
+// One payment can cover several slips: they share a short reference like
+// "BW7K2Q" that the guest uses on their PayShap / cash / PayFast payment.
+const REF_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O or 1/I lookalikes
+
+function newPayRef(taken: Set<string>): string {
+  for (;;) {
+    let ref = "BW";
+    for (let i = 0; i < 4; i++) ref += REF_ALPHABET[Math.floor(Math.random() * REF_ALPHABET.length)];
+    if (!taken.has(ref)) return ref;
+  }
+}
+
+/**
+ * Group the given slips that still need paying (not paid, not already
+ * claimed) under one reference — reusing their existing one if they already
+ * share it. Returns null if there's nothing left to pay.
+ */
+export async function prepareBwPayment(slipIds: string[]): Promise<{ ref: string; amount: number; tickets: string[] } | null> {
+  return mutate((s) => {
+    const ids = new Set(slipIds);
+    const due = s.bwSlips.filter((x) => ids.has(x.id) && !x.paid && !x.claimedAt);
+    if (due.length === 0) return null;
+    const shared = due[0].payRef && due.every((x) => x.payRef === due[0].payRef) ? due[0].payRef : undefined;
+    // Never reuse a reference that also covers slips outside this payment.
+    const clean = shared && s.bwSlips.every((x) => x.payRef !== shared || due.includes(x));
+    const ref = clean ? shared! : newPayRef(new Set(s.bwSlips.map((x) => x.payRef).filter((r): r is string => !!r)));
+    due.forEach((x) => (x.payRef = ref));
+    return { ref, amount: due.length * BW_SLIP_PRICE, tickets: due.map((x) => x.ticket) };
+  });
+}
+
+/** Guest says they've paid (PayShap) or will pay cash — the couple still confirms it. */
+export async function claimBwPayment(ref: string, method: BwPayMethod) {
+  return mutate((s) => {
+    const now = Date.now();
+    s.bwSlips.forEach((x) => {
+      if (x.payRef === ref && !x.paid) {
+        x.payMethod = method;
+        x.claimedAt = now;
+      }
+    });
+  });
+}
+
+export async function markBwPaymentPaid(ref: string, paid = true) {
+  return mutate((s) => {
+    s.bwSlips.forEach((x) => {
+      if (x.payRef === ref) x.paid = paid;
+    });
+  });
+}
+
+/**
+ * PayFast ITN: m_payment_id is a payment reference (or, for slips paid
+ * before references existed, a single slip id). Only marks paid if PayFast
+ * received at least the full amount for every slip under it.
+ */
+export async function markBwPaidFromPayfast(paymentId: string, amountGross: number): Promise<boolean> {
+  return mutate((s) => {
+    const slips = s.bwSlips.filter((x) => x.payRef === paymentId || x.id === paymentId);
+    if (slips.length === 0 || amountGross + 0.001 < slips.length * BW_SLIP_PRICE) return false;
+    slips.forEach((x) => {
+      x.paid = true;
+      x.payMethod = "payfast";
+    });
+    return true;
+  });
+}
+
+export async function getBwPaymentSettings(): Promise<BwPaymentSettings> {
+  const s = await readStore();
+  return s.bwPayment;
+}
+
+export async function setBwPaymentSettings(settings: BwPaymentSettings) {
+  return mutate((s) => {
+    s.bwPayment = settings;
+  });
 }
 
 export async function getBwState() {
