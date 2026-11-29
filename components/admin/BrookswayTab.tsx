@@ -21,7 +21,7 @@ import {
 import type { BwGame, BwGameState, BwQuestion, BwSlip } from "@/lib/types";
 import { btnGhost, btnGold, inputStyle, panelStyle } from "./AdminDashboard";
 import { WhatsappPanel } from "./WhatsappPanel";
-import { BwPaymentSettingsPanel, BwPaymentsToCheck } from "./BwPaymentsPanel";
+import { BwPaymentSettingsPanel } from "./BwPaymentsPanel";
 
 type BwState = { ceremony: BwGameState; reception: BwGameState };
 type BwQuestions = { ceremony: BwQuestion[]; reception: BwQuestion[] };
@@ -78,8 +78,6 @@ export function BrookswayTab() {
         ))}
       </div>
 
-      <BwPaymentsToCheck slips={slips} onChange={refresh} />
-
       <BwPaymentSettingsPanel />
 
       <div style={panelStyle}>
@@ -88,7 +86,7 @@ export function BrookswayTab() {
         </div>
         <p style={{ fontSize: 12, color: "var(--c-muted)", margin: "0 0 12px" }}>
           Opens BrooksWay as a guest sees it, but with every round open, only for you on this device. Guests still see &ldquo;Coming soon&rdquo;. Slips you make in
-          a round that isn&apos;t launched are marked <strong>TEST</strong>; you can tap Received on a test payment to try that too. On your phone, log in to this
+          a round that isn&apos;t launched are marked <strong>TEST</strong>. On your phone, log in to this
           admin page on the phone first.
         </p>
         <div className="flex gap-2 flex-wrap items-center">

@@ -97,7 +97,7 @@ export type BwSlip = {
   payRef?: string;
   /** How the guest said they paid (PayShap). */
   payMethod?: BwPayMethod;
-  /** When the guest confirmed they've paid — still needs checking by the couple before the slip counts. */
+  /** When the guest tapped "Sorted" after paying (honesty system: that also marks the slip paid). */
   claimedAt?: number;
   /** Made by the couple in preview mode before the round was launched — not a real entry. */
   test?: boolean;

@@ -356,9 +356,7 @@ export default function GamesPage() {
                     <span style={{ fontSize: 11, fontWeight: 700, padding: "5px 10px", borderRadius: 20, background: s.paid ? "#0a2a14" : "#2a1e0a", color: s.paid ? "#00E04A" : "#e0c07a" }}>
                       {s.paid
                         ? tEn("bw_paid")
-                        : s.claimedAt
-                          ? tEn("bw_checking_payment")
-                          : tEn("bw_awaiting_payment")}
+                        : tEn("bw_awaiting_payment")}
                     </span>
                   </div>
                   <div className="flex gap-3.5" style={{ marginTop: 12, fontSize: 13, fontWeight: 600 }}>
@@ -452,7 +450,7 @@ function CopyRow({ label, value, copyKey, copied, onCopy, copyText, copiedText }
   );
 }
 
-/** One PayShap payment for all of this device's unpaid slips: details first, then a deliberate "I've paid" step. */
+/** One PayShap payment for all of this device's unpaid slips: details, then "Sorted" (honesty system) locks them in. */
 function PayView({
   tEn,
   options,
@@ -480,7 +478,6 @@ function PayView({
 }) {
   const box: React.CSSProperties = { background: "#121212", border: "1px solid #262626", borderRadius: 8, padding: 22, color: "#fff" };
   const [step, setStep] = useState<"details" | "confirm">("details");
-  const [ticked, setTicked] = useState(false);
 
   if (claimed) {
     return (
@@ -537,11 +534,7 @@ function PayView({
             <strong style={{ textAlign: "right" }}>{payment.name}</strong>
           </div>
         </div>
-        <label className="flex items-center gap-3 cursor-pointer" style={{ ...card, fontSize: 14, fontWeight: 700 }}>
-          <input type="checkbox" checked={ticked} onChange={(e) => setTicked(e.target.checked)} style={{ width: 20, height: 20, accentColor: "#00B83F" }} />
-          {tEn("bw_confirm_tick")} · R{payment.amount}
-        </label>
-        <button onClick={() => onClaim("payshap")} disabled={!ticked} className="w-full cursor-pointer" style={{ ...greenBtn, opacity: ticked ? 1 : 0.4 }}>
+        <button onClick={() => onClaim("payshap")} className="w-full cursor-pointer" style={{ ...greenBtn, fontSize: 16, padding: 16 }}>
           {tEn("bw_ive_paid")}
         </button>
         <button
@@ -593,7 +586,6 @@ function PayView({
           <CopyRow label={tEn("bw_reference")} value={payment.name} copyKey="ref" copied={copied} onCopy={onCopy} copyText={tEn("bw_copy")} copiedText={tEn("bw_copied")} />
           <button
             onClick={() => {
-              setTicked(false);
               setStep("confirm");
               window.scrollTo({ top: 0 });
             }}

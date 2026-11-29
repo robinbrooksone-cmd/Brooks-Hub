@@ -70,14 +70,13 @@ with their own name as the reference:
 1. The payment screen shows Robin & Annami's ShapID, the total and the
    reference (the guest's name), each with a Copy button. The guest pays in
    their own banking app, comes back and taps **Next**.
-2. On the next screen they tick "Yes, I've paid" and tap **Confirm
-   payment**.
+2. The next screen just asks "Paid?" and the guest taps **Sorted**. That
+   marks their slips paid straight away: it's an honesty system, with no
+   checking needed. The couple can still untick **Paid** on any slip in
+   `/admin` → BrooksWay → Slips.
 
 Set the ShapID and the name guests see in `/admin` → BrooksWay → **Payment
-settings** (stored in the shared store, no redeploy needed). Confirming
-doesn't make a slip count: **Payments to check** lists each payment with
-its name and amount, and only **Received**, once the money is in the bank,
-marks the slips as paid.
+settings** (stored in the shared store, no redeploy needed).
 
 To try the whole flow before a round is launched, use **Test before
 launching** → **Open preview** (`/games?preview=1` while logged in as admin).

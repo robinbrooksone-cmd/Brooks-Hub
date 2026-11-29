@@ -286,7 +286,10 @@ export async function prepareBwPayment(slipIds: string[]): Promise<{ ref: string
   });
 }
 
-/** Guest confirms they've paid by PayShap — the couple still checks the bank before the slips count. */
+/**
+ * Guest taps "Sorted" after paying by PayShap. Honesty system: that marks the
+ * slips paid straight away (the couple can still untick a slip in admin).
+ */
 export async function claimBwPayment(ref: string, method: BwPayMethod) {
   return mutate((s) => {
     const now = Date.now();
@@ -294,15 +297,8 @@ export async function claimBwPayment(ref: string, method: BwPayMethod) {
       if (x.payRef === ref && !x.paid) {
         x.payMethod = method;
         x.claimedAt = now;
+        x.paid = true;
       }
-    });
-  });
-}
-
-export async function markBwPaymentPaid(ref: string, paid = true) {
-  return mutate((s) => {
-    s.bwSlips.forEach((x) => {
-      if (x.payRef === ref) x.paid = paid;
     });
   });
 }

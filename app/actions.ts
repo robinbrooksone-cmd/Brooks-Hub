@@ -278,12 +278,6 @@ export async function deleteTestSlipsAction(): Promise<number> {
   return removed;
 }
 
-export async function markBwPaymentPaidAction(ref: string, paid: boolean) {
-  await auth.requireAdmin();
-  await store.markBwPaymentPaid(ref, paid);
-  revalidatePath("/admin");
-}
-
 export async function getBwPaymentSettingsAction(): Promise<BwPaymentSettings> {
   await auth.requireAdmin();
   return store.getBwPaymentSettings();
